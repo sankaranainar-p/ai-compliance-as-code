@@ -6,7 +6,7 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 REPO_ROOT="$(dirname "$DIR")"
 
 echo "======================================================="
-echo "Running complete test suite (306 tests) from paper/ ..."
+echo "Running complete test suite (302 tests) from paper/ ..."
 echo "Repository root: $REPO_ROOT"
 echo "======================================================="
 

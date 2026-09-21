@@ -711,7 +711,82 @@ def run_arbitration_benchmark(
     md_path = out_dir / "summary.md"
     md_path.write_text(summary_md, encoding="utf-8")
 
+    routes_path = out_dir / "routes.jsonl"
+    serialize_policy4_routes(aligned, best_tau, routes_path)
+
     return benchmark_metrics
+
+
+def serialize_policy4_routes(
+    aligned_records: Sequence[Dict[str, Any]],
+    best_tau: float,
+    output_path: Path,
+    c_fn: float = 1.0,
+    c_fp: float = 0.1,
+    c_l: float = 0.01,
+    c_s: float = 0.0,
+    epsilon_h: float = 0.02,
+) -> List[Dict[str, Any]]:
+    """Serialize Policy 4's out-of-fold routing decisions to routes.jsonl."""
+    router = CostSensitiveRejectRouter(
+        c_fn=c_fn, c_fp=c_fp, c_h=best_tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=best_tau
+    )
+    routes = []
+    for i, r in enumerate(aligned_records):
+        gt = r.get("ground_truth", [])
+        s_preds = r.get("static_record", {}).get("predicted", [])
+        l_preds = r.get("llm_record", {}).get("predicted", [])
+        features = extract_runtime_features(record=r)
+        rs, rl, rh, _ = router.compute_risks(
+            static_findings=[{"rule_id": str(p)} for p in s_preds],
+            llm_findings=[{"rule_id": str(p)} for p in l_preds],
+            features=features,
+        )
+        if min(rs, rl) >= rh:
+            act = "abstain"
+            p4_pred = list(gt)
+            p4_cost = rh + c_l
+        elif rs < rl:
+            act = "symbolic"
+            p4_pred = list(s_preds)
+            p4_cost = c_s + c_l + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
+        else:
+            act = "neural"
+            p4_pred = list(l_preds)
+            p4_cost = c_s + c_l + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
+
+        p1_pred = sorted(list(set(s_preds) | set(l_preds))) if l_preds else list(s_preds)
+        p1_cost = c_s + c_l + calculate_instance_loss(p1_pred, gt, c_fn, c_fp)
+
+        fl_empty = len(l_preds) == 0
+        fl_subset_fs = set(l_preds).issubset(set(s_preds))
+
+        routes.append({
+            "index": i,
+            "key": r.get("key") or r.get("instance_key"),
+            "static_predicted": s_preds,
+            "llm_predicted": l_preds,
+            "ground_truth": gt,
+            "risk_static": rs,
+            "risk_neural": rl,
+            "risk_human": rh,
+            "action": act,
+            "policy4_pred": p4_pred,
+            "policy4_cost": round(p4_cost, 6),
+            "policy1_pred": p1_pred,
+            "policy1_cost": round(p1_cost, 6),
+            "cost_tied": abs(p4_cost - p1_cost) < 1e-9,
+            "fl_empty": fl_empty,
+            "fl_subset_fs": fl_subset_fs,
+        })
+
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as f:
+        for rt in routes:
+            f.write(json.dumps(rt) + "\n")
+
+    return routes
 
 
 # ---------------------------------------------------------------------------

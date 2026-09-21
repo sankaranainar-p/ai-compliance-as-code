@@ -10,14 +10,14 @@ Or from the repository root:
 
 Performs:
   1. Serialized Per-Instance Recount:
-     Verifies the exact finding-set disagreement (489 / 55.5%) vs legacy 401,
-     and the exact agreement bypass count (392 agreement + 101 empty-LLM = 493).
+     Verifies the exact finding-set disagreement (489 / 55.51%), empty-neural
+     count (493), and subset condition count (497).
   2. Paper Manuscript Invariant Verification:
      Verifies all 22 required claims, bounds, and DCS framing across LaTeX sections.
   3. Master Document Compilation:
      Compiles paper/main.tex with tectonic to ensure zero errors and valid PDF.
-  4. Full Pytest Suite (306 Tests):
-     Runs the complete 306-test suite anchored at the repository root.
+  4. Full Pytest Suite (302 Tests):
+     Runs the complete 302-test suite anchored at the repository root.
 """
 
 from __future__ import annotations
@@ -171,6 +171,21 @@ def verify_invariants(repo_root: Path) -> bool:
     print("STEP 2: Manuscript Invariant Verification (22 Checks)")
     print("=" * 70)
 
+    # Ingest serialized paired dataset to dynamically compute invariant targets
+    paired_file = repo_root / "results" / "gdpr_aligned_paired.json"
+    paired_data = json.loads(paired_file.read_text(encoding="utf-8")).get("clean_881", [])
+    n_total = len(paired_data)
+    n_diff = sum(1 for it in paired_data if set(it.get("static_predicted", [])) != set(it.get("llm_predicted", [])))
+    n_same = n_total - n_diff
+    n_both_null = sum(1 for it in paired_data if len(it.get("static_predicted", [])) == 0 and len(it.get("llm_predicted", [])) == 0)
+    n_both_non_null = sum(1 for it in paired_data if set(it.get("static_predicted", [])) == set(it.get("llm_predicted", [])) and len(it.get("static_predicted", [])) > 0)
+    n_fl_empty = sum(1 for it in paired_data if len(it.get("llm_predicted", [])) == 0)
+    n_fl_empty_disagree = sum(1 for it in paired_data if len(it.get("llm_predicted", [])) == 0 and len(it.get("static_predicted", [])) > 0)
+    n_subset = sum(1 for it in paired_data if set(it.get("llm_predicted", [])).issubset(set(it.get("static_predicted", []))))
+
+    diff_ratio = f"{n_diff}/{n_total}"
+    diff_pct = f"{n_diff / n_total * 100:.1f}\\%"
+
     main_tex = (repo_root / "paper" / "main.tex").read_text(encoding="utf-8")
     intro_tex = (repo_root / "paper" / "sections" / "01_introduction.tex").read_text(encoding="utf-8")
     meth_tex = (repo_root / "paper" / "sections" / "03_methodology.tex").read_text(encoding="utf-8")
@@ -183,6 +198,17 @@ def verify_invariants(repo_root: Path) -> bool:
 
     all_prose = intro_tex + disc_tex + conc_tex
 
+    dynamic_subset_verified = (
+        f"{n_subset} instances satisfying the subset condition" in disc_tex and
+        f"{n_same} inside the finding-set agreement set" in disc_tex and
+        f"{n_both_null} were consensus null and {n_both_non_null} were consensus non-null" in disc_tex and
+        f"{n_fl_empty_disagree} where" in disc_tex and
+        f"{n_fl_empty} symbolic-routed" in disc_tex and
+        f"comprises {n_subset} instances" in disc_tex and
+        f"routes to symbolic on exactly the {n_fl_empty} instances where" in intro_tex and
+        f"spans {n_subset} instances" in intro_tex
+    )
+
     checks = [
         ("Policy 2 renamed in Section 4", "Policy 2 (Cost-Optimal Oracle Selector)" in eval_tex),
         ("Policy 2 renamed in Section 5", "Cost-Optimal Oracle Selector" in disc_tex),
@@ -190,13 +216,16 @@ def verify_invariants(repo_root: Path) -> bool:
         ("Exact-Match DCS Oracle row in Table 3", "Exact-Match DCS Oracle & 2.16\\%" in t3_tex),
         ("Rewrite: exact-match DCS oracle exceeds union", "2.16\\%" in disc_tex and "strictly exceeds the 1.36\\%" in disc_tex),
         ("Rewrite: Policy 2 trails union because of different loss", "trails Policy~1" in disc_tex and "optimizes a fundamentally different loss function" in disc_tex),
-        ("P(F_S != F_L) = 489/881 in main.tex", "55.5\\%" in main_tex and "489/881" in main_tex),
-        ("P(F_S != F_L) = 489/881 in introduction.tex", "55.5\\%" in intro_tex and "489/881" in intro_tex),
-        ("P(F_S != F_L) = 489/881 in evaluation.tex", "55.5\\%" in eval_tex and "489" in eval_tex),
-        ("P(F_S != F_L) = 489/881 in discussion.tex", "489" in disc_tex and "55.5\\%" in disc_tex),
-        ("P(F_S != F_L) = 489/881 in conclusion.tex", "55.5\\%" in conc_tex and "489/881" in conc_tex),
+        (f"P(F_S != F_L) = {diff_ratio} in main.tex", diff_pct in main_tex and diff_ratio in main_tex),
+        (f"P(F_S != F_L) = {diff_ratio} in introduction.tex", diff_pct in intro_tex and diff_ratio in intro_tex),
+        (f"P(F_S != F_L) = {diff_ratio} in evaluation.tex", diff_pct in eval_tex and f"{n_diff}" in eval_tex),
+        (f"P(F_S != F_L) = {diff_ratio} in discussion.tex", f"{n_diff}" in disc_tex and diff_pct in disc_tex),
+        (f"P(F_S != F_L) = {diff_ratio} in conclusion.tex", diff_pct in conc_tex and diff_ratio in conc_tex),
         ("Identical predictions defined in Section 5", "identical predictions" in disc_tex.lower()),
-        ("Agreement bypass reconciled to 392 + 101 = 493", "392 inside the finding-set agreement set" in disc_tex and "101 where" in disc_tex and "493" in disc_tex),
+        (
+            f"Dynamic data-computed subset and bypass counts ({n_same}={n_both_null}+{n_both_non_null}, {n_fl_empty}={n_both_null}+{n_fl_empty_disagree}, subset={n_subset})",
+            dynamic_subset_verified,
+        ),
         ("Zero occurrences of low-agreement remain", "low-agreement" not in all_prose),
         ("low-complementarity in Intro, Discussion, Conclusion", "low-complementarity" in intro_tex and "low-complementarity" in disc_tex and "low-complementarity" in conc_tex),
         ("Policy 3 heading renamed in Section 3", "\\paragraph{Policy 3: Heuristic Scoring Router}" in meth_tex),
@@ -220,10 +249,10 @@ def verify_invariants(repo_root: Path) -> bool:
 
 
 def run_test_suite(repo_root: Path) -> bool:
-    """Step 3: Run the 306-test pytest suite anchored at the repository root."""
+    """Step 3: Run the 302-test pytest suite anchored at the repository root."""
     print()
     print("=" * 70)
-    print("STEP 3: Running Complete Pytest Suite (306 Tests)")
+    print("STEP 3: Running Complete Pytest Suite (302 Tests)")
     print("=" * 70)
 
     cmd = [sys.executable, "-m", "pytest", "-v"]
@@ -235,7 +264,7 @@ def run_test_suite(repo_root: Path) -> bool:
         print(line)
 
     if res.returncode == 0:
-        print("\n  [PASS] All 306 test items executed and passed successfully!")
+        print("\n  [PASS] All 302 test items executed and passed successfully!")
         return True
     else:
         print(f"\n  [FAIL] Pytest exited with code {res.returncode}")
@@ -258,7 +287,7 @@ def main() -> None:
     print("=" * 70)
     print(f"1. Recount & Bypass Math Verification : {'PASSED' if s1 else 'FAILED'}")
     print(f"2. 22 Manuscript Invariants           : {'PASSED' if s2 else 'FAILED'}")
-    print(f"3. 306-Item Pytest Suite               : {'PASSED' if s3 else 'FAILED'}")
+    print(f"3. 302-Item Pytest Suite               : {'PASSED' if s3 else 'FAILED'}")
     print("=" * 70)
 
     if s1 and s2 and s3:

@@ -21,7 +21,7 @@ ai-compliance-as-code/                     <-- REPOSITORY ROOT
 │   ├── artifacts/                         <-- Publication tables (Table 1 through 5) and Figures (1 through 4)
 │   ├── verify_from_paper.py               <-- Self-contained replication & test runner (runs from paper/)
 │   └── README.md                          <-- This replication guide
-├── tests/                                 <-- Complete Pytest Test Suite (306 test items)
+├── tests/                                 <-- Complete Pytest Test Suite (302 test items)
 ├── harness/                               <-- Benchmark compilation, evaluation, and artifact generators
 ├── results/                               <-- Serialized benchmark datasets and metrics
 │   ├── gdpr_aligned_paired.json           <-- 881 clean paired detector predictions (ground truth)
@@ -38,7 +38,7 @@ ai-compliance-as-code/                     <-- REPOSITORY ROOT
 
 ## 2. Verification from Inside `paper/`
 
-To verify the benchmark metrics and run all 306 tests directly from within this `paper/` directory:
+To verify the benchmark metrics and run all 302 tests directly from within this `paper/` directory:
 
 ```bash
 # From within the paper/ directory:
@@ -46,9 +46,9 @@ python3 verify_from_paper.py
 ```
 
 This single command automatically:
-1. **Recounts Finding-Set Disagreements & Bypass Math:** Reads `../results/gdpr_aligned_paired.json` and verifies the exact 489 count ($55.51\%$) and 493 bypass count.
+1. **Recounts Finding-Set Disagreements & Bypass Math:** Reads `../results/gdpr_aligned_paired.json` and verifies the exact 489 count ($55.51\%$) and 493 empty-neural / 497 subset counts.
 2. **Audits All 22 Manuscript Invariants:** Scans `main.tex`, `main_emse.tex`, `sections/*.tex`, and `artifacts/table3_policy_comparison.tex`.
-3. **Executes All 306 Tests:** Invokes pytest anchored at the repository root, verifying 100% pass rate.
+3. **Executes All 302 Tests:** Invokes pytest anchored at the repository root, verifying 100% pass rate.
 
 ---
 
@@ -57,7 +57,7 @@ This single command automatically:
 If you are at the repository root (`ai-compliance-as-code/`), you can execute each verification step individually:
 
 ```bash
-# 1. Run the full 306-test regression suite:
+# 1. Run the full 302-test regression suite:
 pytest -v
 
 # 2. Compile the master manuscript (produces paper/main.pdf):
@@ -84,29 +84,29 @@ Evaluating the serialized predictions of the symbolic AST analyzer ($F_S$) and L
 | **Finding Sets Identical ($F_S == F_L$, Agreement $\mathcal{M}$)** | **392** | **44.49%** |
 | $\quad\bullet$ Consensus null ($F_S = F_L = \emptyset$) | 388 | 44.04% |
 | $\quad\bullet$ Consensus non-null ($F_S = F_L \neq \emptyset$) | 4 | 0.45% |
-| **Neural Detector Emits Empty Findings ($F_L = \emptyset$)** | **489** | **55.51%** |
+| **Neural Detector Emits Empty Findings ($F_L = \emptyset$)** | **493** | **55.96%** |
 | $\quad\bullet$ Consensus null ($F_S = F_L = \emptyset$) | 388 | 44.04% |
-| $\quad\bullet$ Disagreement where $F_L = \emptyset$ ($F_L \subset F_S$) | 101 | 11.46% |
-| $\quad\bullet$ Sum: $388 + 101 =$ | 489 | 55.51% |
-| **Subset Condition ($F_L \subseteq F_S$)** | **493** | **55.96%** |
-| $\quad\bullet$ All empty LLM instances ($F_L = \emptyset$) | 489 | 55.51% |
+| $\quad\bullet$ Disagreement where $F_L = \emptyset$ ($F_L \subset F_S$) | 105 | 11.92% |
+| $\quad\bullet$ Sum: $388 + 105 =$ | 493 | 55.96% |
+| **Subset Condition ($F_L \subseteq F_S$)** | **497** | **56.41%** |
+| $\quad\bullet$ All empty LLM instances ($F_L = \emptyset$) | 493 | 55.96% |
 | $\quad\bullet$ Consensus non-null ($F_S = F_L \neq \emptyset$) | 4 | 0.45% |
-| $\quad\bullet$ Sum: $489 + 4 =$ | 493 | 55.96% |
+| $\quad\bullet$ Sum: $493 + 4 =$ | 497 | 56.41% |
 | **Disagreement Breakdown ($F_S \neq F_L$, $N = 489$):** | | |
-| $\quad\bullet$ $F_L = \emptyset$ and $F_S \neq \emptyset$ | 101 | 11.46% |
+| $\quad\bullet$ $F_L = \emptyset$ and $F_S \neq \emptyset$ | 105 | 11.92% |
 | $\quad\bullet$ $F_S = \emptyset$ and $F_L \neq \emptyset$ | 361 | 40.98% |
-| $\quad\bullet$ Both $F_S, F_L \neq \emptyset$ but differ | 27 | 3.06% |
+| $\quad\bullet$ Both $F_S, F_L \neq \emptyset$ but differ | 23 | 2.61% |
 
 ### Execution-Channel Accounting and the Methodological Hazard:
 Policy 1 takes the union: $\mathcal{F}_{\text{P1}}(x) = F_S(x) \cup F_L(x)$.
 Policy 4 routes to symbolic analysis: $\mathcal{F}_{\text{P4}}(x) = F_S(x)$.
-Whenever $F_L(x) \subseteq F_S(x)$, the union simplifies to $F_S(x) \cup F_L(x) = F_S(x)$, meaning Policy 4 and Policy 1 emit **strictly identical predictions**:
-- **392 instances** inside the agreement set $\mathcal{M} = \{x \mid F_S = F_L\}$ (388 consensus null + 4 consensus non-null)
-- **101 instances** in the disagreement set where $F_L = \emptyset \subset F_S$
-- **Total identical-decision instances: $392 + 101 = 493$ instances** (equivalently: $489$ with $F_L = \emptyset$ plus $4$ consensus non-null)
+Whenever $F_L(x) = \emptyset$, the union simplifies to $F_S(x) \cup \emptyset = F_S(x)$, meaning Policy 4 and Policy 1 emit **strictly identical predictions**:
+- **493 instances** where the neural detector emits empty findings ($F_L = \emptyset$): 388 consensus null + 105 where $F_L = \emptyset \subset F_S$.
+- Policy 4 routes all 493 instances to symbolic ($F_S$), matching Policy 1's prediction ($F_S$).
+- The broader subset condition $\{F_L \subseteq F_S\}$ comprises **497 instances** (the 493 empty-neural instances plus 4 consensus non-null instances that Policy 4 routes to neural).
 
 **Accounting Fallacy Hazard:**
-If a pipeline credits routing to $S$ on these 493 instances with bypassing neural token cost $c_L = 0.01$, it would spuriously claim $\approx 0.28\%$ compute savings at $p < 10^{-80}$. However, because Policy 4 computes conditional risk $R(L \mid x)$ directly from the LLM's candidate findings $F_L(x)$ and verbalized confidence $\hat{p}_L(x)$, the neural model was necessarily invoked on every instance prior to routing. When $c_L = 0.01$ is charged on every instance where routing reads neural outputs:
+If a pipeline credits routing to $S$ on these instances with bypassing neural token cost $c_L = 0.01$, it would spuriously claim $\approx 0.28\%$ compute savings at $p < 10^{-80}$. However, because Policy 4 computes conditional risk $R(L \mid x)$ directly from the LLM's candidate findings $F_L(x)$ and verbalized confidence $\hat{p}_L(x)$, the neural model was necessarily invoked on every instance prior to routing. When $c_L = 0.01$ is charged on every instance where routing reads neural outputs:
 - Token savings are **zero** on all 881 instances ($c_L$ is charged across all instances).
 - The sole cost difference is on **1 instance** where routing to $S$ avoids an LLM false positive ($c_{FP} = 0.10$).
 - **Total instances Policy 4 is cheaper than Policy 1:** $\mathbf{1 \text{ instance}}$ (cost difference $0.10 / 881 \approx 0.000114$).
