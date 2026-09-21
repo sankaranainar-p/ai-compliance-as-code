@@ -235,10 +235,12 @@ def _instruction_block(regulation_name: str) -> str:
         "4. For each violation found, produce one JSON object matching the schema\n"
         "   defined in your system prompt. Include line_start and line_end wherever\n"
         "   possible; set them to null only when the violation is structural.\n"
-        "5. If a pre-scan finding turns out NOT to be a violation in context,\n"
+        "5. For each finding, assign a continuous 'confidence' float strictly between 0.01 and 0.99\n"
+        "   reflecting epistemic certainty per the calibration rubric (do not default to 0.50).\n"
+        "6. If a pre-scan finding turns out NOT to be a violation in context,\n"
         "   you may omit it — do not force a finding.\n"
-        "6. Order findings by severity descending: high → medium → low.\n"
-        "7. Return ONLY the JSON array. No markdown fences, no explanation text."
+        "7. Order findings by severity descending: high → medium → low.\n"
+        "8. Return ONLY the JSON array. No markdown fences, no explanation text."
     )
 
 

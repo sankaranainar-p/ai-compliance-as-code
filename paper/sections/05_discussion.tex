@@ -1,0 +1,196 @@
+\section{Discussion}
+\label{sec:discussion}
+
+This section interprets our empirical findings, formalizes the theoretical bounds governing selective arbitration in low-complementarity compliance regimes, specifies the boundary conditions required for hybrid verification to succeed, and translates these insights into actionable guidelines for Continuous Integration and Continuous Deployment (CI/CD) pipelines.
+
+\subsection{Failure Mode Divergence: Lexical Rigidity vs. Semantic Hallucination}
+\label{sec:discussion:failure_modes}
+
+Our empirical evaluation on GDPR-Bench-Android~\cite{ran2025gdprbenchandroid} demonstrates that standalone automated detectors---whether deterministic Abstract Syntax Tree (AST) analyzers ($S$) or Large Language Models ($L$)---achieve low standalone performance on statutory compliance verification (Macro-$F_1 \le 2.61\%$). Understanding the distinct failure modes of each paradigm explains why naive combinations fail to overcome their individual blind spots.
+
+\paragraph{Lexical Rigidity of Static Analysis}
+Static AST rule engines evaluate code through deterministic syntactic queries. While computationally efficient ($c_S \approx 0$), they exhibit fundamental limitations:
+\begin{itemize}
+    \item \textbf{Lexical Brittleness:} Rule packs rely heavily on identifier substrings (e.g., matching \texttt{password} or \texttt{auth\_token}). In real-world codebases, developers frequently obscure identifiers, utilize indirection, or alias sensitive variables through wrapper objects, causing static scanners to suffer acute false negatives.
+    \item \textbf{Inability to Reason Across Procedural Boundaries:} Static scanners analyze isolated syntactic scopes. In our benchmark, 47.8\% of instances are single-line statements where taint sources and sinks reside in separate methods or external libraries, rendering intra-procedural pattern matching impotent.
+\end{itemize}
+
+\paragraph{Semantic Drift and Hallucination in Large Language Models}
+Conversely, neural language models possess expansive semantic context but suffer from epistemic failure modes:
+\begin{itemize}
+    \item \textbf{Syntactic Hallucination:} As demonstrated in Section~\ref{sec:evaluation:calibration}, LLMs exhibit severe uncalibrated overconfidence ($\text{ECE} = 0.6451, \text{MCE} = 0.8386$). When prompted with ambiguous source code, LLMs routinely hallucinate compliance violations based on generic terminology (e.g., classifying benign test fixtures or logging statements as Article~32 security breaches).
+    \item \textbf{Ontological Mismatch with Legal Taxonomies:} LLM pretraining distributions emphasize general code synthesis rather than statutory jurisprudence. Consequently, models struggle to differentiate between distinct statutory requirements (e.g., confusing Article~5 data minimisation with Article~25 privacy by design).
+\end{itemize}
+
+\paragraph{The Contextual Statutory Gap}
+The most profound barrier to automated compliance verification is the semantic gap between source code syntax and legal jurisprudence. Statutory compliance under frameworks like GDPR is rarely an intrinsic property of an isolated code snippet:
+\begin{equation}
+\text{Compliance}(x) \neq f(\text{AST}(x))
+\end{equation}
+Rather, compliance is fundamentally relational: transmitting personal data to an external endpoint is fully compliant under Article~6(1)(a) if valid user consent was recorded in an upstream database, yet constitutes an egregious violation if consent is absent. Because isolated source slices lack access to runtime database state, organizational privacy notices, and architectural consent gates, static automated reasoners encounter an epistemic ceiling.
+
+\subsection{The Complementarity Sparsity Bound: DCS Oracle Ceilings in Regulatory Verification}
+\label{sec:discussion:sparsity_bound}
+
+Our empirical findings clarify why automated arbitration provides negligible operational benefits over fixed baselines in low-complementarity compliance domains. To explain this phenomenon rigorously, we formalize the theoretical bounds governing selective prediction over automated peer experts via a two-channel decomposition of operational risk, distinguish prediction disagreement from complementary correctness, and ground our findings in the classical Dynamic Classifier Selection (DCS) literature.
+
+\paragraph{Two-Channel Decomposition of Operational Risk}
+In Section~\ref{sec:methodology:formulation}, expected operational risk $\mathcal{R}(\pi)$ is defined over asymmetric statutory defect penalties and detector invocation costs (Equations~(\ref{eq:risk_s})--(\ref{eq:risk_l})). Conflating classification error with total operational risk produces an unsound bound: if two automated policies were presumed to diverge only on instances where detectors produce distinct outcomes, cost divergence on the agreement set would be mathematically impossible. In practice, however, routing policies can bypass expensive neural inference even when both detectors agree, yielding significant compute savings within the agreement set.
+
+To resolve this inconsistency, we decompose the total expected operational risk of any non-abstaining automated policy $\pi: \mathcal{X} \to \{S, L\}$ additively into two orthogonal channels:
+\begin{equation}
+\mathcal{R}(\pi) = \mathcal{R}_{\text{dec}}(\pi) + \mathcal{R}_{\text{exec}}(\pi)
+\label{eq:two_channel_decomp}
+\end{equation}
+where:
+\begin{itemize}
+    \item \textbf{Decision Channel ($\mathcal{R}_{\text{dec}}$):} $\mathcal{R}_{\text{dec}}(\pi) = \mathbb{E}\left[ \ell_{\text{defect}}(\pi(X), Y) \right]$ measures the expected statutory penalty arising from predictive classification errors (false negatives and false positives, weighted by $c_{FN}$ and $c_{FP}$), capturing regulatory correctness.
+    \item \textbf{Execution Channel ($\mathcal{R}_{\text{exec}}$):} $\mathcal{R}_{\text{exec}}(\pi) = \mathbb{E}\left[ c_{\pi(X)} \right]$ measures the expected computational invocation cost (e.g., deterministic token cost $c_L$ vs.\ symbolic cost $c_S$), capturing compute expenditure.
+\end{itemize}
+
+For any two non-abstaining policies $\pi_A$ and $\pi_B$, the total operational risk divergence $\Delta\mathcal{R} = |\mathcal{R}(\pi_A) - \mathcal{R}(\pi_B)|$ satisfies the triangle inequality $\Delta\mathcal{R} \le \Delta\mathcal{R}_{\text{dec}} + \Delta\mathcal{R}_{\text{exec}}$, where $\Delta\mathcal{R}_{\text{dec}} = |\mathcal{R}_{\text{dec}}(\pi_A) - \mathcal{R}_{\text{dec}}(\pi_B)|$ and $\Delta\mathcal{R}_{\text{exec}} = |\mathcal{R}_{\text{exec}}(\pi_A) - \mathcal{R}_{\text{exec}}(\pi_B)|$. For policies choosing between $S$ and $L$, the execution-channel divergence is bounded by the maximum invocation cost differential:
+\begin{equation}
+\Delta\mathcal{R}_{\text{exec}} \le |c_L - c_S|
+\label{eq:exec_bound}
+\end{equation}
+(or bounded by $c_L$ when evaluating against an unconditional dual-invocation baseline such as Policy~1). Crucially, the execution channel is \textit{unconstrained} by detector agreement: a router can route to $S$ instead of $L$ (or bypass $L$) on instances where detectors agree, altering compute expenditure across the entire agreement set.
+
+\paragraph{Distinguishing Prediction Disagreement from Complementary Correctness}
+A critical empirical distinction in multi-label compliance verification is between \textit{prediction disagreement} and \textit{complementary correctness}. Let $F_S(x) \subseteq \mathcal{Y}$ and $F_L(x) \subseteq \mathcal{Y}$ denote the sets of predicted statutory violations produced by symbolic AST analysis and the LLM, respectively, on instance $x \in \mathcal{X}$. Across the 881 GDPR-Bench-Android instances, the finding-set prediction disagreement rate is substantial:
+\begin{equation}
+P(F_S(X) \neq F_L(X)) = \frac{489}{881} \approx 55.5\%
+\end{equation}
+The two detectors frequently emit diverging findings (on 489 of 881 instances): the static scanner misses multi-method taint flows due to lexical brittleness, while the neural model hallucinates spurious statutory violations on benign logging routines.
+
+However, substantial prediction disagreement does \textit{not} translate into architectural complementarity. To formalize this, let $S_{\text{corr}}(x) = \mathbb{I}(F_S(x) = Y(x)) \in \{0, 1\}$ and $L_{\text{corr}}(x) = \mathbb{I}(F_L(x) = Y(x)) \in \{0, 1\}$ represent binary indicator variables for whether each constituent detector achieves 0/1 exact-match correctness on instance $x$ relative to ground-truth statutory annotations $Y(x)$. As documented in the contingency matrix (Table~\ref{tab:complementarity_matrix}), instances where exactly one detector achieves exact-match correctness are vanishingly rare:
+\begin{equation}
+P(S_{\text{corr}} \neq L_{\text{corr}}) = \frac{11 + 8}{881} = \frac{19}{881} \approx 2.16\%
+\end{equation}
+In 862 of 881 instances (97.84\%), \textit{neither} detector achieves an exact match ($C_{\text{neither}} = 862$), and in zero instances do both succeed simultaneously ($C_{\text{both}} = 0$). Thus, the sparsity that cripples arbitration is \textbf{not} a sparsity of detector disagreement ($P(F_S \neq F_L) \approx 55.5\%$), but rather a \textbf{sparsity of complementary correctness} ($P(S_{\text{corr}} \neq L_{\text{corr}}) = 2.16\%$). When detectors disagree, they almost never offer complementary correctness; instead, both are typically wrong in distinct ways.
+
+\paragraph{Grounding in Dynamic Classifier Selection and the Oracle Ceiling}
+Our formulation directly connects to the classical literature on Dynamic Classifier Selection (DCS)~\cite{woods1997combination,kuncheva2004combining}. In DCS, an arbitration mechanism dynamically selects a single classifier $\pi(x) \in \{S, L\}$ for each input instance based on local competency estimates. In pattern recognition theory, the upper envelope of achievable performance for any DCS scheme is defined by the \textit{DCS Oracle} (ideal selector)~\cite{kuncheva2004combining}, which makes a correct decision whenever \textit{at least one} constituent classifier is correct:
+\begin{equation}
+\text{Oracle}_{\text{DCS}}(x) = S_{\text{corr}}(x) \lor L_{\text{corr}}(x)
+\end{equation}
+The classical DCS oracle headroom over a base model $S$ is strictly bounded by the rate at which alternative classifiers succeed when $S$ fails: $P(S_{\text{corr}} = 0, L_{\text{corr}} = 1)$. Our contribution is establishing and empirically quantifying this fundamental DCS ceiling in the domain of software compliance-as-code.
+
+\paragraph{Theorem 1 (0/1 Exact-Match Complementarity Sparsity Bound)}
+We now reformulate the decision-channel bound strictly over the binary 0/1 exact-match loss $L_{01}(\hat{Y}, Y) = \mathbb{I}(\hat{Y} \neq Y)$:
+
+\noindent\textbf{Theorem 1.} \textit{Let $S_{\text{corr}}(x), L_{\text{corr}}(x) \in \{0, 1\}$ represent whether constituent symbolic ($S$) and neural ($L$) detectors achieve exact-match correctness on instance $x \in \mathcal{X}$ under binary 0/1 exact-match loss $L_{01}(\hat{Y}, Y) = \mathbb{I}(\hat{Y} \neq Y)$. Let $\mathcal{A}_{\text{auto}} = \{S, L\}$ denote the action space for non-abstaining dynamic classifier selection policies, where selector $\pi(x) \in \{S, L\}$ routes to a single detector. Then for any two non-abstaining automated policies $\pi_A$ and $\pi_B$, the exact-match accuracy divergence is strictly bounded by the complementary correctness rate:}
+\begin{equation}
+\Delta_{\text{acc}} = |\text{Acc}(\pi_A) - \text{Acc}(\pi_B)| \le P(S_{\text{corr}} \neq L_{\text{corr}}) = \frac{19}{881} = 2.16\%
+\label{eq:sparsity_bound}
+\end{equation}
+\textit{Furthermore, the maximum accuracy gain of any DCS selector over the base symbolic detector is bounded by the LLM-only correctness rate: $\text{Acc}(\text{Oracle}_{\text{DCS}}) - \text{Acc}(S) = P(S_{\text{corr}} = 0, L_{\text{corr}} = 1) = 8 / 881 \approx 0.91\% \le 2.16\%$.}
+
+\begin{IEEEproof}
+Partition the instance space $\mathcal{X}$ into the concordant correctness set $\mathcal{M}_{\text{corr}} = \{x \in \mathcal{X} \mid S_{\text{corr}}(x) = L_{\text{corr}}(x)\}$ and the complementary correctness set $\mathcal{D}_{\text{corr}} = \{x \in \mathcal{X} \mid S_{\text{corr}}(x) \neq L_{\text{corr}}(x)\}$. On $\mathcal{M}_{\text{corr}}$, both detectors either succeed together ($S_{\text{corr}} = L_{\text{corr}} = 1$) or fail together ($S_{\text{corr}} = L_{\text{corr}} = 0$). Any non-abstaining policy $\pi$ must select $\pi(x) \in \{S, L\}$. For all $x \in \mathcal{M}_{\text{corr}}$, selecting $S$ or $L$ yields identical 0/1 correctness: $\mathbb{I}(F_{\pi(x)}(x) = Y(x)) = S_{\text{corr}}(x) = L_{\text{corr}}(x)$. Consequently, the accuracy differential vanishes identically on $\mathcal{M}_{\text{corr}}$:
+\begin{equation}
+\mathbb{I}(F_{\pi_A(x)}(x) = Y(x)) - \mathbb{I}(F_{\pi_B(x)}(x) = Y(x)) = 0 \quad \forall x \in \mathcal{M}_{\text{corr}}
+\end{equation}
+The exact-match accuracy divergence $\Delta_{\text{acc}}$ is therefore supported entirely on the complementary correctness set $\mathcal{D}_{\text{corr}}$:
+\begin{align}
+\Delta_{\text{acc}} &= \left| \mathbb{E}\left[ \mathbb{I}(F_{\pi_A(X)} = Y) - \mathbb{I}(F_{\pi_B(X)} = Y) \right] \right| \nonumber \\
+&= \left| \int_{\mathcal{D}_{\text{corr}}} \left( \mathbb{I}(F_{\pi_A(x)}(x) = Y(x)) - \mathbb{I}(F_{\pi_B(x)}(x) = Y(x)) \right) dP(x) \right| \nonumber \\
+&\le \int_{\mathcal{D}_{\text{corr}}} \left| \mathbb{I}(F_{\pi_A(x)}(x) = Y(x)) - \mathbb{I}(F_{\pi_B(x)}(x) = Y(x)) \right| dP(x) \nonumber \\
+&\le \int_{\mathcal{D}_{\text{corr}}} 1 \cdot dP(x) = P(S_{\text{corr}} \neq L_{\text{corr}}) = \frac{19}{881} \approx 0.0216
+\end{align}
+which completes the proof.
+\end{IEEEproof}
+
+\paragraph{Explaining Table 3 Operational Cost Divergence vs. 0/1 Exact-Match Bound}
+Crucially, Theorem~1 bounds \textbf{exact-match accuracy divergence} ($\Delta_{\text{acc}}$), but does \textit{not} bound the per-article operational cost metric $\mathcal{R}(\pi)$. Under our multi-label regulatory loss (Section~\ref{sec:methodology:formulation}):
+\begin{equation}
+\ell_{\text{defect}}(F, Y) = c_{FN} |Y \setminus F| + c_{FP} |F \setminus Y|
+\end{equation}
+with statutory penalties $c_{FN} = 1.0$ and $c_{FP} = 0.1$, an instance with multiple statutory violations or multiple spurious alarms incurs a defect loss that frequently exceeds 1.0 (scaling up to the total article label set size).
+
+This distinction explains why Policy~2 (Cost-Optimal Oracle Selector, cost 1.9667) and Policy~3 (Heuristic Scoring Router, cost 2.1044) diverge by $2.1044 - 1.9667 = 0.1377$ in Table~\ref{tab:policy_benchmark}---a cost spread substantially larger than 0.0216. Note that Policy~2 serves as an idealized clairvoyant ceiling with no execution charge (charging $c_L = 0.01$ only on its 19.1\% neural-routed instances; an operational selector requiring neural loss would incur $c_L$ on all instances, raising oracle cost to $1.9748$ and narrowing the spread to $2.1044 - 1.9748 = 0.1296$). On the 862 instances where neither detector achieves an exact match ($S_{\text{corr}} = L_{\text{corr}} = 0$), both detectors commit errors, but their per-article penalty footprints differ markedly. For instance, on a snippet with two true violations, symbolic detection might predict nothing ($\ell = 2 \times 1.0 = 2.0$), while the LLM predicts one correct violation and one spurious violation ($\ell = 1.0 + 0.1 = 1.1$). Policy~2 utilizes ground-truth test labels to select whichever non-exact prediction incurs lower multi-label penalty per instance. These accumulated per-article differences across non-exact predictions produce operational cost divergence that is unconstrained by the 0/1 exact-match ceiling.
+
+\paragraph{Empirical Demonstration: Two-Channel Decomposition and Accounting Hazard}
+Under the two-channel decomposition $\mathcal{R}(\pi) = \mathcal{R}_{\text{dec}}(\pi) + \mathcal{R}_{\text{exec}}(\pi)$, total operational cost divergence decomposes into predictive decision loss and computational execution cost: $\Delta\mathcal{R} \le \Delta\mathcal{R}_{\text{dec}} + \Delta\mathcal{R}_{\text{exec}}$. A critical methodological hazard in selective classification is naive execution-cost accounting. If a pipeline credits the bypass of neural token costs $c_L = 0.01$ whenever $F_L(x) \subseteq F_S(x)$, it would spuriously report an apparent $\approx 0.28\%$ cost reduction with extreme nominal Wilcoxon significance ($p < 10^{-80}$). That apparent saving would be attributed to 493 instances satisfying the subset condition $F_L(x) \subseteq F_S(x)$ (392 inside the finding-set agreement set $\mathcal{M} = \{x \mid F_S = F_L\}$, of which 388 were consensus null, plus 101 where $F_L = \emptyset \subset F_S$), under the claim that routing to $S$ on these instances avoids executing the neural model.
+
+However, formal examination reveals that this apparent compute saving is an invalid post-hoc accounting fallacy:
+\begin{enumerate}
+    \item \textbf{Post-Hoc Routing Mechanism:} Policy~4 computes conditional risk $R(L \mid x) = c_L + c_{FP}(1 - \hat{p}_L(x))$ directly from the LLM's candidate findings $F_L(x)$ and verbalized confidence $\hat{p}_L(x)$, while Policy~3 checks the equivalence $F_S(x) = F_L(x)$. Both policies require the neural detector's output to evaluate their routing condition. The 493 ``bypassed'' instances are exactly $\{x \mid F_L(x) \subseteq F_S(x)\}$, 489 of which have $F_L(x) = \emptyset$, confirming that the routing decision was made by reading the neural output.
+    \item \textbf{Prerequisite Invocation Costs:} Because the neural model was necessarily invoked on every instance to generate $F_L(x)$ and $\hat{p}_L(x)$ prior to routing, the token cost $c_L = 0.01$ was already incurred at inference time. A downstream router cannot retrospectively eliminate an execution cost that served as an essential input to the routing decision itself.
+    \item \textbf{Corrected Cost Accounting:} When $c_L = 0.01$ is properly charged on every instance where routing reads neural predictions, the execution channel divergence vanishes identically:
+    \begin{equation}
+    \Delta\mathcal{R}_{\text{exec}} = 0.0
+    \end{equation}
+    The entire remaining cost difference between Policy~4 (2.0582) and Policy~1 (2.0584) resides in the decision channel ($\Delta\mathcal{R}_{\text{dec}}$). Policy~4 and Policy~1 produce identical predictions on 880 of 881 instances; they differ on exactly \textbf{one instance}, where Policy~4 routing to symbolic avoids a single spurious neural false positive ($c_{FP} = 0.10$). Thus:
+    \begin{equation}
+    \Delta\mathcal{R}_{\text{obs}} = \Delta\mathcal{R}_{\text{dec}} = \frac{0.10}{881} \approx 0.000114 \quad (0.0055\%)
+    \end{equation}
+    With 880 ties and only one non-zero difference, a paired Wilcoxon signed-rank test yields $W = 1.0, p = 1.0000$ (non-significant, contrasting with the nominal $p < 10^{-80}$ that naive accounting would produce under a tie-corrected asymptotic normal approximation with Pratt tie handling), with paired win fraction $+0.0011$ (counting ties as zero), matched-pairs rank-biserial $r = 1.00$ (excluding ties~\cite{kerby2014simple}), unpaired Cliff's $\delta = +0.00006$, and Cohen's $d = 0.00008$ (McNemar $p = 1.0000$).
+\end{enumerate}
+
+This establishes the central operational reality of hybrid compliance detection: \textbf{when routing depends on neural output, arbitration buys neither correctness nor compute.} Because complementary correctness is sparse ($P(S_{\text{corr}} \neq L_{\text{corr}}) = 2.16\%$), arbitration cannot overcome shared detector failures; and because post-hoc routing requires neural inference on every instance, it cannot achieve compute savings without an upstream pre-inference router.
+
+\paragraph{The Single-Expert Oracle Ceiling vs. Multi-Label Union}
+The DCS oracle perspective directly illuminates the relationship between single-expert selection and multi-label union aggregation. Under Theorem~1, the true exact-match DCS oracle $\text{Oracle}_{\text{DCS}}(x) = S_{\text{corr}}(x) \lor L_{\text{corr}}(x)$ achieves an exact-match accuracy of 2.16\% (19/881, 95\% Wilson CI [1.4\%, 3.3\%]), which strictly exceeds the 1.36\% (12/881) achieved by Policy~1 (Baseline Fixed Merge, $F_S \cup F_L$).
+
+In contrast, Policy~2 (Cost-Optimal Oracle Selector) scores only 0.79\% (7/881) on exact match and trails Policy~1 (0.79\% vs.\ 1.36\%). This occurs because Policy~2 optimizes a fundamentally different loss function: it minimizes per-article asymmetric operational risk $\ell_{\text{defect}}(F, Y) = 1.0 \times \text{FN} + 0.1 \times \text{FP}$, not 0/1 exact-match decision loss. On instances where neither detector achieves exact match ($C_{\text{neither}} = 862$), Policy~2 selects whichever detector incurs lower partial penalty across statutory articles. Because multi-label violations frequently penalize false negatives far more heavily than false positives, minimizing operational cost can favor a detector that sacrifices exact-match precision to avoid large statutory penalties. Thus, while the exact-match DCS oracle (2.16\%) sets the true upper bound on single-expert 0/1 accuracy and exceeds the union baseline, Policy~2 trails the union on exact match precisely because it optimizes asymmetric operational cost rather than exact match.
+
+Furthermore, Policy~2 achieves a lower operational cost (1.9667) than Policy~4 (2.0582) because it acts as an idealized clairvoyant theoretical ceiling with no execution charge that selects the lower-loss detector per instance using test-time ground truth $Y(x)$. Crucially, Policy~2 cannot be deployed in practice because true compliance annotations are unobservable at inference time. In contrast, Policy~4 operates fully autonomously without ground-truth access, estimating instance risk strictly from observable syntactic features and elicited confidence scores under out-of-fold cross-validation.
+
+\subsection{Boundary Conditions: When Can Hybrid Arbitration Pay?}
+\label{sec:discussion:boundary_conditions}
+
+The Complementarity Sparsity Bound and our empirical findings establish constructive boundary conditions defining when hybrid symbolic-neural arbitration can deliver meaningful operational value:
+
+\paragraph{1. Substantial Complementary Correctness Rate ($P(S_{\text{corr}} \neq L_{\text{corr}}) \ge 15\text{--}20\%$)}
+From the 0/1 Exact-Match Complementarity Sparsity Bound (Theorem~1), the maximum reduction in exact-match decision error between any two non-abstaining policies is strictly constrained by $\Delta_{\text{acc}} \le P(S_{\text{corr}} \neq L_{\text{corr}})$. More generally, under a decision error penalty $c_{\text{err}}$, the achievable decision-channel headroom $\Delta^*$ satisfies $\Delta^* \le c_{\text{err}} \cdot P(S_{\text{corr}} \neq L_{\text{corr}})$, yielding the necessary condition:
+\begin{equation}
+P(S_{\text{corr}} \neq L_{\text{corr}}) \ge \frac{\Delta^*}{c_{\text{err}}}
+\label{eq:disagreement_requirement}
+\end{equation}
+(which reduces to $P(S_{\text{corr}} \neq L_{\text{corr}}) \ge \Delta^*_{\text{acc}}$ under 0/1 exact-match loss where $c_{\text{err}} = 1.0$). This bound establishes two distinct operational thresholds depending on deployment objectives:
+\begin{itemize}
+    \item \textbf{Necessary Break-Even Condition ($P(S_{\text{corr}} \neq L_{\text{corr}}) \ge 5\%$):} Introducing an arbitration meta-classifier into enterprise CI/CD pipelines incurs non-trivial operational complexity, maintenance overhead, and latency. To justify this overhead over a static baseline, an organization must achieve at least a minimal break-even accuracy headroom of $\Delta^*_{\text{min}} = 0.05$ (a 5\% improvement in exact-match compliance detection). By Equation~(\ref{eq:disagreement_requirement}), this imposes a strict necessary condition:
+    \begin{equation}
+    P(S_{\text{corr}} \neq L_{\text{corr}}) \ge 5\%
+    \end{equation}
+    When complementary correctness falls below 5\%, the theoretical decision headroom cannot exceed 0.05 even under clairvoyant oracle selection, rendering arbitration economically unjustifiable.
+    \item \textbf{Necessary Operating Threshold for Meaningful Headroom ($\Delta^* \ge 0.15$):} In practice, learned routers operate with imperfect efficiency on the complementary set $\mathcal{D}_{\text{corr}}$, capturing only a fraction of oracle headroom. To ensure that an automated router reliably achieves a commercially meaningful, robust statutory risk reduction (targeting $\Delta^* \ge 0.15$, or at least 15\% risk headroom), the complementary correctness rate must satisfy $P(S_{\text{corr}} \neq L_{\text{corr}}) \ge \Delta^* / c_{\text{err}} \ge 15\%$:
+    \begin{equation}
+    P(S_{\text{corr}} \neq L_{\text{corr}}) \ge 15\%
+    \end{equation}
+    This constitutes the practical operational regime where learned routing can reliably deliver statistically detectable correctness gains over fixed baselines. In low-complementarity regimes ($P(S_{\text{corr}} \neq L_{\text{corr}}) < 5\%$), engineering effort is far better invested in improving the constituent detectors than in constructing complex routing meta-models.
+\end{itemize}
+
+\paragraph{2. Asymmetric Precision Envelopes and Domain Orthogonality}
+Arbitration requires that each detector possess genuine competence in its domain of disagreement. In our evaluation, both detectors operated near floor-level Macro-$F_1$ (1.55\% static, 2.61\% neural) with zero joint successes ($C_{\text{both}} = 0$). When detectors operate near chance accuracy, disagreement represents uncorrelated stochastic noise rather than specialized expertise. For arbitration to succeed, the conditional precision in the disagreement region must be substantially higher:
+\begin{equation}
+P(Y=1 \mid S=1, L=0) \gg P(Y=1 \mid S=0, L=1)
+\end{equation}
+Only when each detector dominates the other within identifiable syntactic or semantic partitions can a router optimize operational loss.
+
+\paragraph{3. Calibration Resolution Threshold ($\text{RES}/\text{UNC} \ge 0.25$)}
+Decision-theoretic selective prediction and learning-to-defer~\cite{elyaniv2010foundations,cortes2016learning} depend fundamentally on reliable posterior risk estimates. Under the Murphy Brier score decomposition ($\text{BS} = \text{REL} - \text{RES} + \text{UNC}$)~\cite{murphy1973new}, resolution measures the degree to which predicted probabilities sort instances into distinct outcome probabilities. Mathematically, inherent uncertainty is the unconditional variance of the label, $\text{UNC} = \bar{y}(1 - \bar{y}) = \text{Var}(Y)$, while resolution represents the variance of the conditional outcome rates across forecast bins, $\text{RES} = \sum_{m=1}^M \frac{n_m}{N} (\bar{y}_m - \bar{y})^2 = \text{Var}(\mathbb{E}[Y \mid c(X)])$. By the law of total variance:
+\begin{equation}
+\text{Var}(Y) = \mathbb{E}\left[\text{Var}(Y \mid c(X))\right] + \text{Var}\left(\mathbb{E}[Y \mid c(X)]\right)
+\end{equation}
+Because $\mathbb{E}[\text{Var}(Y \mid c(X))] \ge 0$, it follows that $\text{RES} \le \text{UNC}$, with equality achieved if and only if forecasting is perfectly discriminative ($\bar{y}_m \in \{0, 1\}$). The ratio $\text{RES}/\text{UNC} \in [0, 1]$ is therefore a sound, scale-invariant statistic representing the proportion of outcome variance explained by the confidence forecast, directly analogous to the coefficient of determination $R^2$.
+
+We propose $\text{RES}/\text{UNC} \ge 0.25$ as heuristic guidance for when confidence estimates possess sufficient sorting power to support selective prediction. From a decision-theoretic perspective, Chow-type rejection~\cite{chow1970optimum} and selective deferral can outperform full coverage only if ranking instances by predicted risk successfully concentrates classification errors into the deferred tail. When $\text{RES}/\text{UNC} \to 0$, the conditional error rate across confidence bins is uniform ($\bar{y}_m \approx \bar{y}$), causing selective rejection to degenerate into random abstention with zero risk reduction. Requiring $\text{RES}/\text{UNC} \ge 0.25$ (corresponding to a correlation ratio $\eta \ge \sqrt{0.25} = 0.50$, noting $\eta^2 = \text{RES}/\text{UNC}$) provides the minimum discriminative separation needed for risk-coverage curves to achieve non-trivial convexity. In a balanced classification setting ($\bar{y} = 0.5, \text{UNC} = 0.25$), this ratio corresponds to an absolute resolution threshold of:
+\begin{equation}
+\text{RES} \ge 0.25 \times \text{UNC} = 0.25 \times 0.25 = 0.0625
+\end{equation}
+In our statutory compliance benchmark with positive base rate $\bar{y} = 0.0091$ and $\text{UNC} = 0.0090$, the verbalized LLM confidence exhibits an infinitesimal resolution of $\text{RES} = 0.0002$ (unrounded 0.000176; $\text{ECE} = 0.6451$), capturing only $\text{RES}/\text{UNC} = 0.020$ (1.95\% unrounded) of the available uncertainty. Because this is an order of magnitude below the 0.25 heuristic threshold, the confidence scores cannot stratify instances into distinct risk envelopes, causing confidence-conditioned arbitration to fail.
+
+\subsection{Actionable Deployment Guidelines for Regulated CI/CD Pipelines}
+\label{sec:discussion:guidelines}
+
+For software engineering teams integrating compliance-as-code into enterprise CI/CD workflows, our findings yield three concrete architectural guidelines:
+
+\paragraph{1. Tiered Syntactic Pre-Filtering}
+Organizations should avoid deploying unconstrained LLMs across entire code repositories. In our evaluation, module-level scope and explicit syntactic indicators (e.g., cleartext HTTP endpoints or hardcoded cryptographic credentials) enable fast symbolic rule engines to succeed deterministically on rigid patterns. CI/CD pipelines should employ lightweight Tree-Sitter AST parsers to route syntactically explicit slices directly to zero-cost static analyzers ($c_S \approx 0$), reserving expensive neural model invocations ($c_L > 0$) strictly for multi-method or file-scope abstractions where contextual intent is required.
+
+\paragraph{2. Post-Hoc Recalibration and Risk Gates}
+Uncalibrated verbalized confidence scores from LLMs must never be consumed directly by automated gating logic. With an Expected Calibration Error of $\text{ECE} = 0.6451$, raw neural confidence scores represent extreme overconfidence. Compliance pipelines must apply empirical calibration techniques---such as temperature scaling, Platt scaling, or isotonic regression---to map neural outputs to calibrated posterior probabilities before evaluating operational loss thresholds.
+
+\paragraph{3. Cryptographic Audit Trails for Legal Defensibility}
+Under regulatory mandates such as Article~12 of the EU AI Act (Regulation EU 2024/1689) and GDPR Article~5(2) accountability, automated compliance verdicts are legally indefensible without verifiable provenance. We propose that teams persist immutable audit records under the schema of Section~\ref{sec:methodology:audit}, secured by SHA-256 integrity digests under the W3C PROV-DM standard~\cite{moreau2013prov}. Whether such records suffice for an external auditor to reconstruct verdicts is not yet established: our reconstruction experiment was confounded by a label leak, and on real benchmark instances the current verifier does not exceed a constant-article baseline (Section~\ref{sec:evaluation:audit}).

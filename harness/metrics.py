@@ -129,6 +129,20 @@ class MultiLabelMetrics:
         }
 
 
+def is_positive_statutory_class(c: Any) -> bool:
+    """Check if label represents a positive statutory violation article (Article >= 1)."""
+    if isinstance(c, (int, np.integer)):
+        return int(c) > 0
+    if isinstance(c, str):
+        c_str = c.strip().lower()
+        if c_str in ("no-violation", "no_violation", "none", "compliant", "clean", "negative", "0"):
+            return False
+        digits = "".join(filter(str.isdigit, c_str))
+        if digits:
+            return int(digits) > 0
+    return False
+
+
 def compute_multilabel_metrics(
     predictions: Sequence[Collection[int]],
     ground_truths: Sequence[Collection[int]],
@@ -136,15 +150,16 @@ def compute_multilabel_metrics(
 ) -> MultiLabelMetrics:
     """Compute exact-match accuracy, macro-precision, macro-recall, and macro-f1.
 
-    Reports partitioned metrics:
-      - macro_f1_global: Macro-average across all 23 GDPR benchmark articles.
-      - macro_f1_in_scope: Macro-average only across articles present in ground truth.
+    Evaluates strictly over positive statutory violation classes (classes in {5, 6, 25, 32, ...}).
+    Excludes any true-negative / 'no-violation' majority class (e.g. 0, None, 'no-violation')
+    from the macro average, preventing artificially inflated F1 scores when precision and
+    recall are 0.0 (Defect B4 Resolution).
 
     Args:
         predictions: Sequence of predicted article collections per instance.
         ground_truths: Sequence of ground-truth article collections per instance.
-        classes: Optional fixed universe of class integer labels (C). If None, defaults
-                 to all 23 GDPR-Bench-Android articles.
+        classes: Optional fixed universe of positive statutory class integer labels (C).
+                 If None, defaults to all 23 GDPR-Bench-Android articles.
 
     Returns:
         MultiLabelMetrics instance.
@@ -160,7 +175,7 @@ def compute_multilabel_metrics(
             num_classes=0,
         )
 
-    # Normalize sets
+    # Normalize sets, keeping track of exact matches
     pred_sets = [set(p) for p in predictions]
     gt_sets = [set(g) for g in ground_truths]
 
@@ -168,16 +183,22 @@ def compute_multilabel_metrics(
     exact_matches = sum(1 for p, g in zip(pred_sets, gt_sets) if p == g)
     exact_match_acc = exact_matches / n
 
-    # Partition classes: in-scope vs global
-    in_scope_classes = sorted({c for g in gt_sets for c in g})
+    # Strictly filter evaluation classes to positive statutory violation classes
     if classes is not None:
-        global_classes = sorted(set(classes))
+        global_classes = sorted({int(c) for c in classes if is_positive_statutory_class(c)})
     else:
         global_classes = list(GDPR_BENCHMARK_ARTICLES)
 
-    c_set = sorted(set(global_classes) | set(in_scope_classes) | {c for p in pred_sets for c in p})
+    in_scope_classes = sorted({int(c) for g in gt_sets for c in g if is_positive_statutory_class(c)})
 
-    if not c_set:
+    # Evaluation universe across positive statutory classes
+    eval_universe = sorted(
+        set(global_classes)
+        | set(in_scope_classes)
+        | {int(c) for p in pred_sets for c in p if is_positive_statutory_class(c)}
+    )
+
+    if not global_classes and not in_scope_classes:
         return MultiLabelMetrics(
             exact_match_accuracy=exact_match_acc,
             macro_precision=0.0,
@@ -192,14 +213,21 @@ def compute_multilabel_metrics(
     raw_r: Dict[int, float] = {}
     raw_f1: Dict[int, float] = {}
 
-    for c in c_set:
+    for c in eval_universe:
         tp = sum(1 for p, g in zip(pred_sets, gt_sets) if c in p and c in g)
         fp = sum(1 for p, g in zip(pred_sets, gt_sets) if c in p and c not in g)
         fn = sum(1 for p, g in zip(pred_sets, gt_sets) if c not in p and c in g)
 
-        p_c = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-        r_c = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-        f1_c = (2 * p_c * r_c / (p_c + r_c)) if (p_c + r_c) > 0 else 0.0
+        p_c = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+        r_c = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+
+        # When Precision = 0.0 and Recall = 0.0, F1 is strictly 0.0000
+        if p_c == 0.0 and r_c == 0.0:
+            f1_c = 0.0
+        elif (p_c + r_c) > 0.0:
+            f1_c = float(2.0 * p_c * r_c / (p_c + r_c))
+        else:
+            f1_c = 0.0
 
         raw_p[c] = p_c
         raw_r[c] = r_c
@@ -214,28 +242,33 @@ def compute_multilabel_metrics(
             "f1": round(f1_c, 4),
         }
 
-    # Partitioned macro averages
+    # Partitioned macro averages evaluated strictly over positive statutory classes
     if in_scope_classes:
-        macro_f1_in_scope = sum(raw_f1[c] for c in in_scope_classes) / len(in_scope_classes)
-        macro_precision_in_scope = sum(raw_p[c] for c in in_scope_classes) / len(in_scope_classes)
-        macro_recall_in_scope = sum(raw_r[c] for c in in_scope_classes) / len(in_scope_classes)
+        macro_f1_in_scope = sum(raw_f1.get(c, 0.0) for c in in_scope_classes) / len(in_scope_classes)
+        macro_precision_in_scope = sum(raw_p.get(c, 0.0) for c in in_scope_classes) / len(in_scope_classes)
+        macro_recall_in_scope = sum(raw_r.get(c, 0.0) for c in in_scope_classes) / len(in_scope_classes)
     else:
         macro_f1_in_scope = 0.0
         macro_precision_in_scope = 0.0
         macro_recall_in_scope = 0.0
 
     if global_classes:
-        macro_f1_global = sum(raw_f1[c] for c in global_classes) / len(global_classes)
-        macro_precision_global = sum(raw_p[c] for c in global_classes) / len(global_classes)
-        macro_recall_global = sum(raw_r[c] for c in global_classes) / len(global_classes)
+        macro_f1_global = sum(raw_f1.get(c, 0.0) for c in global_classes) / len(global_classes)
+        macro_precision_global = sum(raw_p.get(c, 0.0) for c in global_classes) / len(global_classes)
+        macro_recall_global = sum(raw_r.get(c, 0.0) for c in global_classes) / len(global_classes)
     else:
         macro_f1_global = 0.0
         macro_precision_global = 0.0
         macro_recall_global = 0.0
 
-    macro_f1 = macro_f1_global if classes is None else (sum(raw_f1[c] for c in c_set) / len(c_set))
-    macro_precision = macro_precision_global if classes is None else (sum(raw_p[c] for c in c_set) / len(c_set))
-    macro_recall = macro_recall_global if classes is None else (sum(raw_r[c] for c in c_set) / len(c_set))
+    # Macro-F1 evaluated strictly over positive statutory classes (no true-negative inflation)
+    macro_f1 = macro_f1_global
+    macro_precision = macro_precision_global
+    macro_recall = macro_recall_global
+
+    # Ensure strictly 0.0000 when both precision and recall are 0.0
+    if macro_precision == 0.0 and macro_recall == 0.0:
+        macro_f1 = 0.0
 
     return MultiLabelMetrics(
         exact_match_accuracy=exact_match_acc,

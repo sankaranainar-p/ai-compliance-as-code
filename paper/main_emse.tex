@@ -1,0 +1,62 @@
+% ---------------------------------------------------------------------------
+% Empirical Software Engineering (EMSE) - Springer Nature Manuscript
+% ---------------------------------------------------------------------------
+\documentclass[default,sn-basic,Numbered]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathrsfs}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{eurosym}
+\usepackage{cleveref}
+
+% Centralized Macros
+\input{macros.tex}
+
+\raggedbottom
+
+\begin{document}
+
+\title[When Arbitration Cannot Help: Complementarity Sparsity]{When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection}
+
+\author*[1]{\fnm{Sankaranainar} \sur{Paramasivan}}\email{sankar.paramasivan@mastercard.com}
+
+\affil*[1]{\orgname{Mastercard}, \orgaddress{\city{O'Fallon}, \state{MO}, \country{USA}}}
+
+% ---------------------------------------------------------------------------
+% Abstract
+% ---------------------------------------------------------------------------
+\abstract{Hybrid symbolic-neural architectures are widely proposed to reconcile the complementary failure modes of static analyzers and Large Language Models. Across 881 GDPR-Bench-Android instances, constituent detectors differ on 55.5\% of predictions ($P(F_S \neq F_L) = 489/881$). However, zero joint exact matches ($C_{\text{both}}=0$) is expected by chance under statistical independence ($P=90.5\%$), and detectors exhibit complementary correctness on only 2.16\% of instances (19/881, McNemar $p=0.6464$). Grounding selective arbitration in Dynamic Classifier Selection, we prove the Complementarity Sparsity Bound: exact-match accuracy divergence under non-abstaining selection is strictly bounded by complementary correctness, capping oracle headroom at 2.16\%. Meaningful arbitration gains require sufficient complementary correctness ($P(S_{\text{corr}} \neq L_{\text{corr}}) \ge 15\%$) and sorting resolution ($\text{RES}/\text{UNC} \ge 0.25$). Our findings violate both: complementary correctness is 2.16\%, and verbalized confidence carries near-zero resolution ($\text{RES}/\text{UNC} = 0.020$). Under nested cross-validation, cost-sensitive arbitration yields an unobservable cost difference of 0.0055\% (2.0582 versus 2.0584, Wilcoxon $W = 1.0, p = 1.0000$), differing on a single avoided false positive ($c_{FP} = 0.10$). We expose a general methodological hazard: naive accounting crediting $c_L$ when $F_L \subseteq F_S$ falsely reports $\approx 0.28\%$ savings at $p < 10^{-80}$, yet evaluating that condition requires invoking the LLM prior to routing. Furthermore, leak-controlled re-evaluation reveals audit reconstructability drops to 25.0\% on synthetic fixtures and 45.9\% on 887 real snippets (below the 49.8\% baseline). In low-complementarity compliance regimes, when routing depends on neural output, arbitration buys neither correctness nor compute.}
+
+\keywords{Regulatory compliance, Software engineering, Static analysis, Large language models, Selective classification, Learning to defer, Algorithmic governance, GDPR}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+% Manuscript Body
+% ---------------------------------------------------------------------------
+\input{sections/01_introduction.tex}
+\input{sections/02_related_work.tex}
+\input{sections/03_methodology.tex}
+\input{sections/04_evaluation.tex}
+\input{sections/05_discussion.tex}
+\input{sections/06_threats_to_validity.tex}
+\input{sections/07_conclusion.tex}
+
+% ---------------------------------------------------------------------------
+% References
+% ---------------------------------------------------------------------------
+\bibliography{references}
+
+\end{document}

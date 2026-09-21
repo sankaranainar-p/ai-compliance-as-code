@@ -8,6 +8,7 @@ from arbitration.cost_router import (
     RoutingDecision,
 )
 from arbitration.fixed_confidence import FixedConfidenceMerge
+from arbitration.oracle import OracleDecision, OracleRouter, simulate_oracle_instance
 from arbitration.strategy import ArbitrationStrategy
 
 __all__ = [
@@ -16,4 +17,7 @@ __all__ = [
     "LearnedFeatureRouter",
     "CostSensitiveRejectRouter",
     "RoutingDecision",
+    "OracleRouter",
+    "OracleDecision",
+    "simulate_oracle_instance",
 ]

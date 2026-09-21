@@ -1,0 +1,216 @@
+{
+  "alignment": {
+    "total_static_instances": 887,
+    "total_llm_instances": 881,
+    "matched_instances": 881,
+    "unmatched_static_count": 6,
+    "unmatched_llm_count": 0,
+    "unmatched_static_keys": [
+      "AhMyth-Android-RAT::f15840a330a7c6bcb6e961fd33bbbc3f6e4b2aad::AhMyth-Server/app/node_modules/glob-stream/node_modules/minimatch/package.json: line 45",
+      "AhMyth-Android-RAT::f15840a330a7c6bcb6e961fd33bbbc3f6e4b2aad::AhMyth-Server/app/node_modules/less/lib/less/plugins/function-importer.js: lines 27-31",
+      "AhMyth-Android-RAT::f15840a330a7c6bcb6e961fd33bbbc3f6e4b2aad::AhMyth-Server/app/node_modules/lodash.assignwith/package.json: lines 89-102",
+      "Rafel_Rat::793e1a6f4c43f8126405ac202befe121da6347fc::Server_Panel/public/modules/deletecalls.php: lines 55-61",
+      "rdroid::d5d2d58bb9631da0ced7f3ca3b247d1da58ab2d5::web/include/head/fblike-head.php: lines 2-9",
+      "rdroid::d5d2d58bb9631da0ced7f3ca3b247d1da58ab2d5::web/include/templateClass.php: line 37"
+    ],
+    "unmatched_llm_keys": []
+  },
+  "contingency_analysis": {
+    "global": {
+      "counts": {
+        "both_correct": 0,
+        "both_incorrect": 862,
+        "static_only": 11,
+        "llm_only": 8,
+        "total": 881,
+        "disagreement": 19
+      },
+      "proportions": {
+        "both_correct": 0.0,
+        "both_incorrect": 0.9784,
+        "static_only": 0.0125,
+        "llm_only": 0.0091,
+        "disagreement": 0.0216
+      }
+    },
+    "by_granularity": {
+      "file": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 0,
+          "static_only": 0,
+          "llm_only": 0,
+          "total": 0,
+          "disagreement": 0
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.0,
+          "static_only": 0.0,
+          "llm_only": 0.0,
+          "disagreement": 0.0
+        }
+      },
+      "module": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 445,
+          "static_only": 8,
+          "llm_only": 7,
+          "total": 460,
+          "disagreement": 15
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.9674,
+          "static_only": 0.0174,
+          "llm_only": 0.0152,
+          "disagreement": 0.0326
+        }
+      },
+      "line": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 417,
+          "static_only": 3,
+          "llm_only": 1,
+          "total": 421,
+          "disagreement": 4
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.9905,
+          "static_only": 0.0071,
+          "llm_only": 0.0024,
+          "disagreement": 0.0095
+        }
+      }
+    },
+    "by_article": {
+      "5": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 419,
+          "static_only": 5,
+          "llm_only": 1,
+          "total": 425,
+          "disagreement": 6
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.9859,
+          "static_only": 0.0118,
+          "llm_only": 0.0024,
+          "disagreement": 0.0141
+        }
+      },
+      "6": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 136,
+          "static_only": 0,
+          "llm_only": 0,
+          "total": 136,
+          "disagreement": 0
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 1.0,
+          "static_only": 0.0,
+          "llm_only": 0.0,
+          "disagreement": 0.0
+        }
+      },
+      "25": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 106,
+          "static_only": 0,
+          "llm_only": 3,
+          "total": 109,
+          "disagreement": 3
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.9725,
+          "static_only": 0.0,
+          "llm_only": 0.0275,
+          "disagreement": 0.0275
+        }
+      },
+      "32": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 70,
+          "static_only": 6,
+          "llm_only": 4,
+          "total": 80,
+          "disagreement": 10
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 0.875,
+          "static_only": 0.075,
+          "llm_only": 0.05,
+          "disagreement": 0.125
+        }
+      },
+      "other": {
+        "counts": {
+          "both_correct": 0,
+          "both_incorrect": 131,
+          "static_only": 0,
+          "llm_only": 0,
+          "total": 131,
+          "disagreement": 0
+        },
+        "proportions": {
+          "both_correct": 0.0,
+          "both_incorrect": 1.0,
+          "static_only": 0.0,
+          "llm_only": 0.0,
+          "disagreement": 0.0
+        }
+      }
+    }
+  },
+  "disagreement_model": {
+    "status": "statistically_unidentifiable",
+    "num_disagreements": 19,
+    "num_static_wins": 11,
+    "num_llm_wins": 8,
+    "num_features": 0,
+    "roc_auc": null,
+    "pseudo_r2": null,
+    "log_likelihood_full": null,
+    "log_likelihood_null": null,
+    "features": [],
+    "excluded_features": {
+      "granularity_file": "zero variance",
+      "article_6": "zero variance",
+      "scanner_hints_count": "zero variance"
+    },
+    "message": "Disagreement sample size (N=19) is insufficient (< 50) or contingency table contains zero observations (static_wins=11, llm_wins=8). The 12-parameter Wald model is statistically unidentifiable.",
+    "sparsity_report": {
+      "contingency_2x2": {
+        "both_correct": 0,
+        "both_incorrect": 862,
+        "static_only": 11,
+        "llm_only": 8
+      },
+      "n_disagreements": 19,
+      "static_wins": 11,
+      "llm_wins": 8,
+      "fisher_exact": {
+        "odds_ratio": 0.0,
+        "p_value": 1.0
+      },
+      "mcnemar": {
+        "statistic": 0.2105,
+        "p_value": 0.646355
+      },
+      "qualitative_failure_mode_notes": "Disagreement sample size N_disagree=19 is insufficient (< 50) or contingency table contains zero observations in one or more cells. The 12-parameter Wald logistic regression model is statistically unidentifiable due to quasi-complete separation and extreme asymptotic variance inflation. Non-parametric exact Fisher and McNemar tests are reported instead."
+    }
+  },
+  "summary_table_markdown": "# Phase 2 Complementarity & Disagreement Analysis (Contribution C1)\n\n## 1. Dataset & Instance Alignment\n- **Total Static Instances Evaluated:** 887\n- **Total LLM Instances Evaluated:** 881\n- **Matched Instances Joined:** 881\n- **Unmatched Static Instances:** 6\n- **Unmatched LLM Instances:** 0\n\n## 2. Four-Cell Contingency Table (Global & by Granularity)\n| Partition | Total | Cell 1 (Both Correct) | Cell 2 (Both Incorrect) | Cell 3 (Static Only) | Cell 4 (LLM Only) | Disagreement Rate |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n| **Global Benchmark** | 881 | 0 (0.0%) | 862 (97.8%) | 11 (1.2%) | 8 (0.9%) | 2.2% |\n| **Granularity: File** | 0 | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0.0% |\n| **Granularity: Module** | 460 | 0 (0.0%) | 445 (96.7%) | 8 (1.7%) | 7 (1.5%) | 3.3% |\n| **Granularity: Line** | 421 | 0 (0.0%) | 417 (99.0%) | 3 (0.7%) | 1 (0.2%) | 1.0% |\n\n## 3. Four-Cell Contingency Table (Partitioned by Article)\n| Article Partition | Total | Cell 1 (Both Correct) | Cell 2 (Both Incorrect) | Cell 3 (Static Only) | Cell 4 (LLM Only) | Disagreement Rate |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n| **Article 5** | 425 | 0 (0.0%) | 419 (98.6%) | 5 (1.2%) | 1 (0.2%) | 1.4% |\n| **Article 6** | 136 | 0 (0.0%) | 136 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0.0% |\n| **Article 25** | 109 | 0 (0.0%) | 106 (97.2%) | 0 (0.0%) | 3 (2.8%) | 2.8% |\n| **Article 32** | 80 | 0 (0.0%) | 70 (87.5%) | 6 (7.5%) | 4 (5.0%) | 12.5% |\n| **Remaining Articles (Pooled)** | 131 | 0 (0.0%) | 131 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0.0% |\n\n## 4. Predictive Modeling on Disagreement: P(Static Wins | S != L)\n- **Status:** statistically_unidentifiable (Defect B2 Sparsity Guard)\n- **Notice:** Disagreement sample size (N=19) is insufficient (< 50) or contingency table contains zero observations (static_wins=11, llm_wins=8). The 12-parameter Wald model is statistically unidentifiable.\n- **Disagreement Instances (N):** 19 (Static Wins: 11, LLM Wins: 8)\n\n### Non-Parametric Sparsity Report:\n- **Contingency 2x2:** {'both_correct': 0, 'both_incorrect': 862, 'static_only': 11, 'llm_only': 8}\n- **Fisher's Exact Test:** Odds Ratio = 0.0, p-value = 1.0\n- **McNemar Test:** Chi\u00b2 = 0.2105, p-value = 0.646355\n- **Failure Mode Note:** Disagreement sample size N_disagree=19 is insufficient (< 50) or contingency table contains zero observations in one or more cells. The 12-parameter Wald logistic regression model is statistically unidentifiable due to quasi-complete separation and extreme asymptotic variance inflation. Non-parametric exact Fisher and McNemar tests are reported instead.\n"
+}

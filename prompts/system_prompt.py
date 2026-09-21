@@ -138,6 +138,26 @@ SEVERITY RUBRIC
 {severity_block}
 
 ────────────────────────────────────────────────────────────────
+CONFIDENCE CALIBRATION GUIDANCE
+────────────────────────────────────────────────────────────────
+For each finding, you MUST assign a continuous certainty score:
+  "confidence": float strictly between 0.01 and 0.99
+reflecting your epistemic certainty in the statutory breach determination.
+
+Calibration Anchors:
+  • 0.90 – 0.99 (Definite Violation): Explicit, unambiguous statutory breach with plain AST
+    evidence directly observable in the code slice (e.g. hardcoded unencrypted credentials,
+    plain HTTP for cardholder data, clear absence of required safeguards).
+  • 0.70 – 0.89 (Probable Violation): High-probability violation where standard framework
+    behavior or naming indicates non-compliance, but some external configuration could mitigate.
+  • 0.50 – 0.70 (Ambiguous / Context-Dependent): Ambiguous context lacking caller authorization,
+    consent records, or purpose specification outside the analyzed slice.
+  • 0.01 – 0.49 (Unlikely / Speculative Breach): Potential violation that is improbable or where
+    available code patterns suggest mitigating controls exist.
+
+IMPORTANT: Do NOT output arbitrary constant values or default to 0.50. Output a continuous, calibrated float reflecting your true epistemic confidence (e.g., 0.94, 0.82, 0.61, 0.38).
+
+────────────────────────────────────────────────────────────────
 OUTPUT FORMAT
 ────────────────────────────────────────────────────────────────
 Return a JSON array. Each element is one finding with these fields:
@@ -147,6 +167,7 @@ Return a JSON array. Each element is one finding with these fields:
   "title":              "<short human-readable title>",
   "severity":           "high" | "medium" | "low",
   "severity_override":  false,          // set true if you escalate beyond default
+  "confidence":         <float strictly between 0.01 and 0.99, e.g. 0.88>,
   "file":               "<file path or 'N/A'>",
   "line_start":         <integer or null>,
   "line_end":           <integer or null>,

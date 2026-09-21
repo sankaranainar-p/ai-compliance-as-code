@@ -1,0 +1,53 @@
+\section{Related Work}
+\label{sec:related_work}
+
+This section contextualizes our contributions within four interconnected bodies of literature: selective classification and learning-to-defer, LLM-assisted static analysis, automated compliance-as-code in software engineering, and confidence calibration.
+
+\subsection{Selective Prediction and Learning-to-Defer}
+\label{sec:related:selective_prediction}
+
+Selective classification traces its foundational principles to Chow's seminal formulation of the optimal rejection rule in pattern recognition~\cite{chow1970optimum}, theoretical foundations established by El-Yaniv and Wiener~\cite{elyaniv2010foundations}, learning with rejection bounds by Cortes et al.~\cite{cortes2016learning}, and modern deep learning formulations~\cite{geifman2017selective,geifman2019selectivenet}. Chow established that when a classifier is permitted an explicit reject option ($\mathcal{Y} \cup \{\text{abstain}\}$), the Bayes-optimal decision rule minimizes classification error by withholding predictions whenever the conditional risk of error exceeds a pre-specified cost of deferral. Geifman and El-Yaniv~\cite{geifman2017selective,geifman2019selectivenet} extended this principle to deep neural architectures by formalizing risk-coverage profiles and integrated rejection mechanisms (SelectiveNet) that guarantee bounded selective risk at maximal empirical coverage.
+
+Modern extensions have expanded this paradigm into the framework of \textit{learning-to-defer}~\cite{madras2018predict,mozannar2020consistent}. Madras et al.~\cite{madras2018predict} formulated learning-to-defer algorithms designed to optimize joint human-machine performance by explicitly accounting for the downstream expert's strengths, weaknesses, and potential biases. Mozannar and Sontag~\cite{mozannar2020consistent} formalized consistent surrogate loss functions for the learning-to-defer objective, proving statistical consistency guarantees when learning a unified classifier-rejector pair.
+
+\paragraph{Our Departure: Heterogeneous Peer Arbitration with Asymmetric Costs}
+Existing selective classification and learning-to-defer frameworks almost exclusively focus on a asymmetric single-agent topology: a single automated model paired with an external human oracle. In contrast, our regulatory compliance architecture formalizes an arbitration problem between \textit{two heterogeneous automated peer experts}: a deterministic symbolic analyzer $S(x)$ and a neural language model $L(x)$. These peer detectors possess fundamentally distinct inductive biases, marginal invocation costs ($c_S = 0.0$ vs. $c_L = 0.01$), and orthogonal failure modes. Selective human deferral ($H$) functions as an explicit third action in our tri-choice action space ($\mathcal{A} = \{S, L, H\}$), invoked specifically when epistemic uncertainty between automated peers renders autonomous commitment suboptimal under severe regulatory cost asymmetry ($c_{FN} \gg c_{FP}$).
+
+\subsection{LLM-Assisted Static Analysis vs. Bidirectional Arbitration}
+\label{sec:related:sast_triage}
+
+Traditional mobile privacy and static taint analysis architectures, such as FlowDroid~\cite{arzt2014flowdroid}, IccTA~\cite{li2015iccta}, and Amandroid~\cite{wei2014amandroid}, enforce rigorous data-flow tracking across Android components, but struggle with natural-language privacy policies and complex contextual intent. Conversely, NLP-driven systems like PolicyLint~\cite{andow2019policylint} and Polisis~\cite{harkous2018polisis} analyze privacy policies but lack deep code-level semantic grounding. Moreover, empirical studies show that developers frequently abandon static analysis tools due to high false-alarm rates~\cite{johnson2013why}. The integration of Large Language Models into static application security testing (SAST) has generated substantial interest in automated alert triage and false-alarm suppression:
+\begin{itemize}
+    \item \textbf{LLM4SA:} Wen et al.~\cite{wen2024automatically} systematically evaluated commercial LLMs on thousands of static bug warnings, demonstrating that prompt-engineered language models can differentiate genuine defects from spurious static warnings across varied defect categories.
+    \item \textbf{LLM4FPM:} Chen et al.~\cite{chen2024llm4fpm} introduced precise contextual code slicing to supply LLMs with enriched variable definitions, method invocations, and type hierarchies, substantially improving automated false-positive mitigation in static analysis.
+    \item \textbf{ZeroFalse:} Iranmanesh et al.~\cite{iranmanesh2025zerofalse} designed a zero-shot filtering framework utilizing tailored prompt architectures to eliminate static analysis false alarms across enterprise software repositories.
+    \item \textbf{SAST-Genius:} Agrawal and Ahi~\cite{agrawal2025sastgenius} proposed an integrated hybrid static framework pairing traditional AST pattern rules with downstream LLM reasoning to produce actionable security remediations.
+    \item \textbf{AdaTaint:} Lin~\cite{lin2025adataint} combined static taint analysis with LLM-driven adaptive source-sink identification, leveraging language models to identify sanitization routines that evade rigid AST heuristics.
+\end{itemize}
+
+\paragraph{Our Departure: Bidirectional Peer Arbitration vs. Unidirectional Filtering}
+Despite their individual strengths, these prior systems universally adopt a \textit{unidirectional waterfall topology}: the static analyzer serves as the upstream generator of candidate alerts, while the LLM operates strictly as a downstream filter. As formulated in Section~\ref{sec:methodology:contrast}, this sequential pipeline possesses an inherent architectural flaw: if the static analyzer fails to detect a statutory violation due to rigid pattern rules (a static false negative), the slice is permanently discarded, preventing the LLM from ever evaluating the defect. In regulatory software engineering where $c_{FN} \gg c_{FP}$, false-negative recovery is paramount. Our framework departs from unidirectional filtering by implementing \textit{bidirectional arbitration}, evaluating symbolic and neural reasoners as symmetric peers and routing execution based on syntactic granularity, code length, and calibrated operational risk.
+
+\subsection{AI Compliance-as-Code and Regulatory Telemetry}
+\label{sec:related:compliance_as_code}
+
+Automated compliance-as-code bridges statutory regulatory mandates and concrete software engineering artifacts. In contrast to manual audits and retrospective compliance checklists, compliance-as-code embeds verifiable regulatory rules directly into software repositories, version control workflows, and CI/CD pipelines.
+
+Recent research has examined runtime compliance telemetry, execution gating, and cross-border regulatory architectures. Paramasivan et al.~\cite{paramasivan2025ai} formalized an AI-augmented Site Reliability Engineering (SRE) architecture, demonstrating how runtime reliability telemetry, algorithmic execution gates, and predictive service degradation models provide AIOps observability for high-availability cloud platforms. In parallel, Wang et al.~\cite{wang2022privguard} developed PrivGuard, leveraging secure enclaves and static analysis to enforce regulatory data-handling policies.
+
+\paragraph{Our Departure: Source-Level Verification and Cryptographic Sufficiency}
+While prior compliance-as-code systems emphasize runtime telemetry, execution gating, and dynamic transaction monitoring, our work addresses the upstream challenge of \textit{static source-code compliance verification}. Furthermore, we propose replacing unverified checklist fill-rates with a testable auditability criterion, decoupled verdict reconstructability, grounded in W3C PROV-DM cryptographic provenance~\cite{moreau2013prov}; its validation is left open (Section~\ref{sec:evaluation:audit}).
+
+\subsection{Uncertainty Estimation and Confidence Calibration in Software Engineering}
+\label{sec:related:calibration}
+
+Deploying machine learning models in safety-critical and regulated domains requires faithful uncertainty quantification. A model is well-calibrated when its predicted probability matches the empirical posterior likelihood of correctness.
+
+Murphy's vector partition of the Brier score~\cite{murphy1973new} provides the mathematical foundation for evaluating probabilistic forecasts, decomposing quadratic scoring error into Reliability ($REL$), Resolution ($RES$), and Uncertainty ($UNC$):
+\begin{equation}
+\text{BS} = \text{REL} - \text{RES} + \text{UNC}
+\end{equation}
+Classical post-hoc calibration methods such as Platt scaling~\cite{platt1999probabilistic} and Bayesian binning into quantiles~\cite{naeini2015obtaining} were developed for margin classifiers and tabular models. In modern Large Language Models, confidence scores are typically obtained via verbalized confidence elicitation~\cite{tian2023just,xiong2024can} or output token logit probabilities. However, as demonstrated by Guo et al.~\cite{guo2017calibration} for deep neural networks and Xiong et al.~\cite{xiong2024can} for LLMs, model capacity and uncalibrated training objectives frequently yield severe overconfidence on incorrect predictions. In software engineering empirical evaluations, methodological guidelines~\cite{kitchenham2002preliminary} and defect prediction literature~\cite{hall2012systematic,menzies2007data} emphasize that non-parametric statistical assessment~\cite{arcuri2011practical} is essential to avoid unjustified distributional assumptions. Standard uniform binning strategies (e.g., equal-width intervals $\Delta p = 0.1$) fail when applied to verbalized LLM confidences, because model outputs concentrate heavily within narrow probability ranges, creating empty bins that distort Expected Calibration Error (ECE).
+
+\paragraph{Our Departure: Equal-Frequency Quantile Binning and Continuous Risk Coupling}
+To resolve the limitations of uniform binning on skewed LLM distributions, we operationalize equal-frequency quantile binning ($M=5$) with ordinal rank tie-breaking and Wilson score confidence intervals. Furthermore, rather than treating calibration purely as a post-hoc diagnostic metric, our cost-sensitive reject router directly couples calibrated continuous error probabilities to the statutory loss formulation ($R(a \mid x)$), establishing an empirical mechanism that bounds operational compliance risk under epistemic uncertainty.

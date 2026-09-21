@@ -1,5 +1,15 @@
 """
-harness/ast_resolver.py — Resolves line-level hits into enclosing class/method AST nodes using tree-sitter.
+harness/ast_resolver.py — Downstream AST boundary resolver using Tree-Sitter.
+
+Methodological Attribution (Defect M2 Resolution):
+The GDPR-Bench-Android benchmark instances provide code snippets with violated articles,
+but do not natively provide multi-granularity hierarchical classifications. The multi-granularity
+taxonomical evaluation (File, Module, Line) is computed downstream by our framework using
+Tree-Sitter concrete syntax trees:
+  - File Granularity: Evaluated over all findings emitted within the source file scope.
+  - Module Granularity: Dynamically resolved using Tree-Sitter AST traversal to find the innermost
+    enclosing class, interface, object, method, or function node (ASTNodeInfo) spanning the defect.
+  - Line Granularity: Resolved via exact 1-indexed source line span overlap.
 """
 
 from __future__ import annotations

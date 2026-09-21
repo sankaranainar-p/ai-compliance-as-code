@@ -254,7 +254,7 @@ class TestSchemaConfidenceValidation:
             violation="MD5 used for passwords.",
             remediation="Switch to Argon2id.",
         )
-        assert finding.confidence == 0.50
+        assert finding.confidence is None
 
     def test_none_confidence_coerced_to_default(self):
         finding = ComplianceFinding(
@@ -265,7 +265,7 @@ class TestSchemaConfidenceValidation:
             remediation="Switch to Argon2id.",
             confidence=None,
         )
-        assert finding.confidence == 0.50
+        assert finding.confidence is None
 
     def test_invalid_string_confidence_coerced_to_default(self):
         finding = ComplianceFinding(
@@ -276,7 +276,7 @@ class TestSchemaConfidenceValidation:
             remediation="Switch to Argon2id.",
             confidence="not-a-number",  # type: ignore
         )
-        assert finding.confidence == 0.50
+        assert finding.confidence is None
 
     def test_out_of_range_confidence_clamped(self):
         finding_high = ComplianceFinding(

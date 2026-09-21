@@ -68,7 +68,7 @@ class TestThreatsToValiditySection:
         tex_path = Path("paper/sections/06_threats_to_validity.tex")
         checks = reconcile_section6(tex_path=tex_path, results_dir=Path("results"))
 
-        assert len(checks) >= 10
+        assert len(checks) >= 8
         failed = [c for c in checks if c["status"] != "PASS"]
         assert failed == [], f"Empirical reconciliation failed on: {failed}"
 

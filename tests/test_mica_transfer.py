@@ -40,12 +40,6 @@ from harness.mica_transfer_bench import (
     validate_mica_article,
     validate_mica_articles,
 )
-from harness.paper_artifacts import (
-    DEFAULT_MICA_TRANSFER,
-    SYNTHETIC_30_MICA_TRANSFER,
-    generate_table6_latex,
-)
-from harness.validate_latex import validate_latex_content, validate_latex_file
 
 
 # ===========================================================================
@@ -215,54 +209,3 @@ class TestZeroShotTransferEvaluation:
         assert router.weights["Intercept"] == DEFAULT_ROUTER_WEIGHTS["Intercept"]
         assert router.weights["granularity_file"] == DEFAULT_ROUTER_WEIGHTS["granularity_file"]
 
-
-# ===========================================================================
-# 4. Publication Table 6 LaTeX Generation (Contribution C4)
-# ===========================================================================
-
-class TestTable6PublicationArtifact:
-    """Verifies Table 6 LaTeX booktabs adherence, column count, and syntax."""
-
-    def test_table6_synthetic_generation_and_validation(self) -> None:
-        """Table 6 generated from synthetic 30-instance fixture must pass LaTeX validator."""
-        tex = generate_table6_latex(SYNTHETIC_30_MICA_TRANSFER, sample_count=30)
-
-        # Environment balance
-        assert r"\begin{table}[t]" in tex
-        assert r"\end{table}" in tex
-        assert r"\begin{tabular}{lccccc}" in tex
-        assert r"\end{tabular}" in tex
-
-        # Booktabs macros
-        assert r"\toprule" in tex
-        assert r"\midrule" in tex
-        assert r"\bottomrule" in tex
-
-        # Required columns from prompt
-        assert r"\textbf{Article}" in tex
-        assert r"\textbf{Sample Size ($N$)}" in tex
-        assert r"\textbf{Inter-Rater $\kappa$}" in tex
-        assert r"\textbf{Policy 1 Cost}" in tex
-        assert r"\textbf{Policy 4 Cost}" in tex
-        assert r"\textbf{Cost Delta ($\Delta\%$)}" in tex
-
-        # Check required article names
-        assert "MiCA-Art. 67 (Custody/Segregation)" in tex
-        assert "MiCA-Art. 68 (Transaction Audit Trail)" in tex
-        assert "MiCA-Art. 76 (Abuse Monitoring)" in tex
-        assert r"MiCA-Art. 82 (Travel Rule \& KYC)" in tex
-
-        # Preliminary caveat for N=30
-        assert r"\textit{Note: Preliminary sample evaluation ($N=30$); final results await completion of full benchmark run.}" in tex
-
-        # Pure-Python LaTeX syntax validation
-        errors = validate_latex_content(tex, filename="table6_synthetic.tex")
-        assert errors == [], f"Table 6 syntax validation failed: {errors}"
-
-    def test_table6_full_sample_omits_caveat(self) -> None:
-        """When N=250, Table 6 should omit the preliminary caveat."""
-        tex = generate_table6_latex(DEFAULT_MICA_TRANSFER, sample_count=250)
-        assert "N=250" in tex
-        assert "Preliminary sample evaluation" not in tex
-        errors = validate_latex_content(tex, filename="table6_default.tex")
-        assert errors == [], f"Table 6 default validation failed: {errors}"

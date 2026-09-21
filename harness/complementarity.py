@@ -148,6 +148,7 @@ class DisagreementModelResult:
     features: List[FeatureModelStats] = field(default_factory=list)
     excluded_features: Dict[str, str] = field(default_factory=dict)
     message: str = ""
+    sparsity_report: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -163,6 +164,7 @@ class DisagreementModelResult:
             "features": [f.to_dict() for f in self.features],
             "excluded_features": self.excluded_features,
             "message": self.message,
+            "sparsity_report": self.sparsity_report,
         }
 
 
@@ -648,6 +650,86 @@ def build_disagreement_features(
     return X, y, active_features, excluded
 
 
+class InsufficientDisagreementError(ValueError):
+    """Raised when disagreement instances are insufficient (< 50) or contingency cells are empty."""
+
+    def __init__(self, message: str, sparsity_report: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message)
+        self.sparsity_report = sparsity_report or {}
+
+
+def compute_nonparametric_sparsity_report(
+    n_disagreements: int,
+    num_static_wins: int,
+    num_llm_wins: int,
+    contingency_counts: Optional[Dict[str, int]] = None,
+) -> Dict[str, Any]:
+    """Emit structured non-parametric sparsity report with Fisher and McNemar contingency tests (Defect B2)."""
+    if contingency_counts:
+        table_2x2 = dict(contingency_counts)
+        both_c = int(table_2x2.get("both_correct", 0))
+        both_i = int(table_2x2.get("both_incorrect", 0))
+        static_o = int(table_2x2.get("static_only", num_static_wins))
+        llm_o = int(table_2x2.get("llm_only", num_llm_wins))
+    else:
+        both_c = 0
+        both_i = 0
+        static_o = num_static_wins
+        llm_o = num_llm_wins
+        table_2x2 = {
+            "both_correct": 0,
+            "both_incorrect": 0,
+            "static_only": static_o,
+            "llm_only": llm_o,
+        }
+
+    # Exact Fisher test
+    try:
+        if both_c > 0 or both_i > 0:
+            odds_ratio, fisher_p = stats.fisher_exact([[both_c, static_o], [llm_o, both_i]])
+        else:
+            odds_ratio, fisher_p = stats.fisher_exact([
+                [static_o, max(1, n_disagreements - static_o)],
+                [llm_o, max(1, n_disagreements - llm_o)],
+            ])
+    except Exception:
+        odds_ratio, fisher_p = 1.0, 1.0
+
+    # McNemar test on discordance cells (b = static_o, c = llm_o)
+    b = static_o
+    c = llm_o
+    if (b + c) > 0:
+        mcnemar_stat = float((abs(b - c) - 1.0) ** 2) / float(b + c) if abs(b - c) >= 1.0 else 0.0
+        mcnemar_p = float(stats.chi2.sf(mcnemar_stat, df=1))
+    else:
+        mcnemar_stat = 0.0
+        mcnemar_p = 1.0
+
+    notes = (
+        f"Disagreement sample size N_disagree={n_disagreements} is insufficient (< 50) "
+        f"or contingency table contains zero observations in one or more cells. "
+        "The 12-parameter Wald logistic regression model is statistically unidentifiable "
+        "due to quasi-complete separation and extreme asymptotic variance inflation. "
+        "Non-parametric exact Fisher and McNemar tests are reported instead."
+    )
+
+    return {
+        "contingency_2x2": table_2x2,
+        "n_disagreements": n_disagreements,
+        "static_wins": static_o,
+        "llm_wins": llm_o,
+        "fisher_exact": {
+            "odds_ratio": round(float(odds_ratio), 4),
+            "p_value": round(float(fisher_p), 6),
+        },
+        "mcnemar": {
+            "statistic": round(float(mcnemar_stat), 4),
+            "p_value": round(float(mcnemar_p), 6),
+        },
+        "qualitative_failure_mode_notes": notes,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Logistic Regression Fitting & Statistics
 # ---------------------------------------------------------------------------
@@ -658,34 +740,53 @@ def fit_logistic_regression(
     feature_names: List[str],
     excluded_features: Dict[str, str],
     l2_reg: float = 1e-4,
+    min_disagreements: int = 50,
+    strict: bool = False,
+    contingency_counts: Optional[Dict[str, int]] = None,
 ) -> DisagreementModelResult:
-    """Fit logistic regression predicting P(S=1 | S != L) and compute rigorous statistics."""
+    """Fit logistic regression predicting P(S=1 | S != L) with Defect B2 sample-size precondition."""
     n = len(y)
     num_static_wins = int(np.sum(y == 1))
     num_llm_wins = int(np.sum(y == 0))
 
-    if n < 2:
-        return DisagreementModelResult(
-            status="insufficient_data",
-            num_disagreements=n,
-            num_static_wins=num_static_wins,
-            num_llm_wins=num_llm_wins,
-            num_features=0,
-            excluded_features=excluded_features,
-            message="Fewer than 2 disagreement instances to fit logistic regression.",
-        )
+    # Defect B2 Disagreement Sparsity Guard
+    has_zero_cell = (
+        (contingency_counts is not None and any(v == 0 for v in contingency_counts.values()))
+        or num_static_wins == 0
+        or num_llm_wins == 0
+    )
+    is_insufficient = (n < min_disagreements) or has_zero_cell
 
-    if num_static_wins == 0 or num_llm_wins == 0:
+    if is_insufficient:
+        sparsity_rep = compute_nonparametric_sparsity_report(
+            n_disagreements=n,
+            num_static_wins=num_static_wins,
+            num_llm_wins=num_llm_wins,
+            contingency_counts=contingency_counts,
+        )
+        msg = (
+            f"Disagreement sample size (N={n}) is insufficient (< {min_disagreements}) "
+            f"or contingency table contains zero observations (static_wins={num_static_wins}, "
+            f"llm_wins={num_llm_wins}). The 12-parameter Wald model is statistically unidentifiable."
+        )
+        if strict:
+            raise InsufficientDisagreementError(msg, sparsity_report=sparsity_rep)
+
+        if (num_static_wins == 0 or num_llm_wins == 0) and n >= 2:
+            status = "degenerate_outcome"
+        else:
+            status = "statistically_unidentifiable"
         return DisagreementModelResult(
-            status="degenerate_outcome",
+            status=status,
             num_disagreements=n,
             num_static_wins=num_static_wins,
             num_llm_wins=num_llm_wins,
             num_features=0,
-            roc_auc=0.5,
-            pseudo_r2=0.0,
+            roc_auc=0.5 if (num_static_wins == 0 or num_llm_wins == 0) else None,
+            pseudo_r2=0.0 if (num_static_wins == 0 or num_llm_wins == 0) else None,
             excluded_features=excluded_features,
-            message="Disagreement subset has zero variance in detector outcome (all one detector).",
+            message=msg,
+            sparsity_report=sparsity_rep,
         )
 
     p = X.shape[1] if X.ndim > 1 else 0
@@ -812,10 +913,23 @@ def fit_logistic_regression(
     )
 
 
-def fit_disagreement_model(disagreement_records: Sequence[Dict[str, Any]]) -> DisagreementModelResult:
-    """High-level entrypoint: build features and fit logistic regression."""
+def fit_disagreement_model(
+    disagreement_records: Sequence[Dict[str, Any]],
+    min_disagreements: int = 50,
+    strict: bool = False,
+    contingency_counts: Optional[Dict[str, int]] = None,
+) -> DisagreementModelResult:
+    """High-level entrypoint: build features and fit logistic regression with Defect B2 sparsity guard."""
     X, y, feature_names, excluded = build_disagreement_features(disagreement_records)
-    return fit_logistic_regression(X, y, feature_names, excluded)
+    return fit_logistic_regression(
+        X,
+        y,
+        feature_names,
+        excluded,
+        min_disagreements=min_disagreements,
+        strict=strict,
+        contingency_counts=contingency_counts,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -889,6 +1003,19 @@ def generate_markdown_summary(
             lines.append("**Excluded Candidate Features (Zero Variance / Collinear):**")
             for feat, reason in model_result.excluded_features.items():
                 lines.append(f"- `{feat}`: {reason}")
+    elif model_result.sparsity_report:
+        lines.append(f"- **Status:** {model_result.status} (Defect B2 Sparsity Guard)")
+        lines.append(f"- **Notice:** {model_result.message}")
+        lines.append(f"- **Disagreement Instances (N):** {model_result.num_disagreements} (Static Wins: {model_result.num_static_wins}, LLM Wins: {model_result.num_llm_wins})")
+        lines.append("")
+        lines.append("### Non-Parametric Sparsity Report:")
+        rep = model_result.sparsity_report
+        lines.append(f"- **Contingency 2x2:** {rep.get('contingency_2x2', {})}")
+        fe = rep.get("fisher_exact", {})
+        lines.append(f"- **Fisher's Exact Test:** Odds Ratio = {fe.get('odds_ratio')}, p-value = {fe.get('p_value')}")
+        mc = rep.get("mcnemar", {})
+        lines.append(f"- **McNemar Test:** Chi² = {mc.get('statistic')}, p-value = {mc.get('p_value')}")
+        lines.append(f"- **Failure Mode Note:** {rep.get('qualitative_failure_mode_notes', '')}")
     else:
         lines.append(f"- **Status:** {model_result.status}")
         lines.append(f"- **Notice:** {model_result.message}")
@@ -942,11 +1069,21 @@ class ComplementarityEngine:
         # 2. Four-cell Contingency Analysis
         global_contingency, by_gran, by_art = partition_contingency_analysis(aligned)
 
-        # 3. Disagreement Modeling
+        # 3. Disagreement Modeling with contingency cell awareness
         disagreements = [
             r for r in aligned if bool(r.get("static_correct")) != bool(r.get("llm_correct"))
         ]
-        model_result = fit_disagreement_model(disagreements)
+        contingency_counts = {
+            "both_correct": global_contingency.both_correct,
+            "both_incorrect": global_contingency.both_incorrect,
+            "static_only": global_contingency.static_only,
+            "llm_only": global_contingency.llm_only,
+        }
+        model_result = fit_disagreement_model(
+            disagreements,
+            min_disagreements=50,
+            contingency_counts=contingency_counts,
+        )
 
         # 4. Summary Table & Metrics Serialization
         markdown_table = generate_markdown_summary(

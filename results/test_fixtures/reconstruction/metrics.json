@@ -1,0 +1,55 @@
+{
+  "num_samples": 40,
+  "intact_accuracy": 0.9,
+  "permuted_accuracy": 0.575,
+  "delta_rec": 0.325,
+  "delta_rec_pct": 32.5,
+  "ablation_variants": [
+    {
+      "configuration": "Full Record $R$",
+      "dropped_field": "None",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\mathcal{P}_{\\text{static}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.9,
+      "retention_pct": 100.0,
+      "is_minimal": false
+    },
+    {
+      "configuration": "$R \\setminus \\{\\Pi_{\\text{decision}}\\}$",
+      "dropped_field": "decision_provenance",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\mathcal{P}_{\\text{static}}$",
+      "accuracy": 0.9,
+      "retention_pct": 100.0,
+      "is_minimal": true
+    },
+    {
+      "configuration": "$R \\setminus \\{\\mathcal{P}_{\\text{static}}\\}$",
+      "dropped_field": "static_predicates",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.55,
+      "retention_pct": 61.1,
+      "is_minimal": false
+    },
+    {
+      "configuration": "$R \\setminus \\{\\mathcal{G}_{\\text{AST}}\\}$",
+      "dropped_field": "evidence_graph",
+      "retained_fields": "$\\mathcal{P}_{\\text{static}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.9,
+      "retention_pct": 100.0,
+      "is_minimal": true
+    },
+    {
+      "configuration": "Scrambled Baseline $R_{\\text{permuted}}$",
+      "dropped_field": "Scrambled Evidence",
+      "retained_fields": "None (Scrambled $\\mathcal{G}_{\\text{AST}}$)",
+      "accuracy": 0.575,
+      "retention_pct": 63.9,
+      "is_minimal": false
+    }
+  ],
+  "minimal_record": "$R \\setminus \\{\\Pi_{\\text{decision}}, \\mathcal{G}_{\\text{AST}}\\}$",
+  "fallback_evaluation": {
+    "n_samples": 10,
+    "reconstruction_accuracy": 1.0,
+    "deferral_reconstructed": true
+  }
+}

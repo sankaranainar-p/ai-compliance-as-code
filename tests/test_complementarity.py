@@ -362,7 +362,7 @@ class TestPredictiveDisagreementModel:
     def test_odds_ratio_and_confidence_interval_rigor(
         self, disagreement_instances: List[Dict[str, Any]]
     ) -> None:
-        model = fit_disagreement_model(disagreement_instances)
+        model = fit_disagreement_model(disagreement_instances, min_disagreements=10)
 
         assert model.status in ("converged", "converged_approx")
         assert model.num_disagreements == 20
@@ -398,7 +398,7 @@ class TestPredictiveDisagreementModel:
     def test_model_discriminative_power_metrics(
         self, disagreement_instances: List[Dict[str, Any]]
     ) -> None:
-        model = fit_disagreement_model(disagreement_instances)
+        model = fit_disagreement_model(disagreement_instances, min_disagreements=10)
 
         # ROC-AUC must be a valid probability index [0.0, 1.0]
         assert model.roc_auc is not None

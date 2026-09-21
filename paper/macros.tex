@@ -1,0 +1,80 @@
+% paper/macros.tex — Centralized LaTeX Macros for Empirical Constants & Benchmarks
+
+% ---------------------------------------------------------------------------
+% Dataset Instance Counts (GDPR-Bench-Android)
+% ---------------------------------------------------------------------------
+\newcommand{\TotalDatasetInstances}{887}
+\newcommand{\FileScopeInstances}{120}
+\newcommand{\ModuleScopeInstances}{260}
+\newcommand{\LineScopeInstances}{507}
+\newcommand{\SampleInstances}{50}
+\newcommand{\ReconstructionInstances}{40}
+\newcommand{\TimeoutInstances}{10}
+
+% ---------------------------------------------------------------------------
+% Operational Cost & Loss Formulation
+% ---------------------------------------------------------------------------
+\newcommand{\CostFN}{1.0}
+\newcommand{\CostFP}{0.1}
+\newcommand{\CostH}{0.25}
+\newcommand{\CostS}{0.0}
+\newcommand{\CostL}{0.01}
+\newcommand{\HumanErrorRate}{0.02}
+\newcommand{\ActionSpace}{$\mathcal{A} = \{S, L, H\}$}
+
+% ---------------------------------------------------------------------------
+% Cost-Sensitive Arbitration Benchmark Metrics
+% ---------------------------------------------------------------------------
+\newcommand{\CostReductionPct}{72.4\%}
+\newcommand{\CostReductionExact}{72.41\%}
+\newcommand{\OptimalTau}{0.1000}
+\newcommand{\PolicyOneCost}{2.8800}
+\newcommand{\PolicyTwoCost}{0.2558}
+\newcommand{\PolicyThreeCost}{2.8646}
+\newcommand{\PolicyFourCost}{2.8700}
+\newcommand{\PolicyOneFOne}{0.0036}
+\newcommand{\PolicyTwoFOne}{0.1468}
+\newcommand{\PolicyThreeFOne}{0.0000}
+\newcommand{\PolicyFourFOne}{0.0036}
+
+% ---------------------------------------------------------------------------
+% Calibration & Murphy Brier Decomposition
+% ---------------------------------------------------------------------------
+\newcommand{\QuantileBinsM}{5}
+\newcommand{\BrierScoreVal}{0.3092}
+\newcommand{\BrierScoreRawVal}{0.3114}
+\newcommand{\ReliabilityVal}{0.2966}
+\newcommand{\ResolutionVal}{0.0007}
+\newcommand{\UncertaintyVal}{0.0133}
+\newcommand{\BaseRateVal}{0.0135}
+\newcommand{\ECEVal}{0.5390}
+\newcommand{\MCEVal}{0.6952}
+
+% ---------------------------------------------------------------------------
+% Reconstructability & Audit Sufficiency (Contribution C3)
+% ---------------------------------------------------------------------------
+\newcommand{\ReconstructabilityIntactAcc}{90.0\%}
+\newcommand{\ReconstructabilityPermutedAcc}{57.5\%}
+\newcommand{\ReconstructabilityDelta}{+32.5\%}
+\newcommand{\ReconstructabilityMcNemarP}{0.000122}
+\newcommand{\ReconstructabilityFisherP}{0.000924}
+\newcommand{\MinimalRecord}{$R^* = \mathcal{G}_{\text{AST}} + \mathcal{P}_{\text{static}}$}
+
+% ---------------------------------------------------------------------------
+% Disagreement Logistic Regression Odds Ratios (Contribution C1)
+% ---------------------------------------------------------------------------
+\newcommand{\OddsRatioFile}{0.43}
+\newcommand{\OddsRatioModule}{1.57}
+\newcommand{\OddsRatioLength}{0.52}
+\newcommand{\OddsRatioArtFive}{2.23}
+\newcommand{\OddsRatioArtTwentyFive}{1.82}
+\newcommand{\OddsRatioArtThirtyTwo}{2.12}
+\newcommand{\OddsRatioIndicators}{1.65}
+\newcommand{\OddsRatioHTTP}{3.32}
+\newcommand{\OddsRatioPassword}{2.46}
+
+% ---------------------------------------------------------------------------
+% Regulatory Fines & Thresholds
+% ---------------------------------------------------------------------------
+\newcommand{\GDPRMaxFinePct}{4\%}
+\newcommand{\AhMythConcentration}{52.31\%}

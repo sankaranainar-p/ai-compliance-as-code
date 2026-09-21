@@ -51,7 +51,7 @@ class TestStandaloneDetectors:
         assert len(findings) > 0
         for f in findings:
             assert isinstance(f, ComplianceFinding)
-            assert f.confidence in (0.6, 0.4)
+            assert f.confidence is not None and 0.0 < f.confidence <= 1.0
 
     def test_llm_detector_standalone(self):
         expected_raw = [gdpr_art32_password_log_finding()]

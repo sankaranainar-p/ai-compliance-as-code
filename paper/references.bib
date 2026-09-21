@@ -1,122 +1,398 @@
+% ---------------------------------------------------------------------------
+% Empirical Software Engineering & Research Methodology
+% ---------------------------------------------------------------------------
+
 @book{wohlin2012experimentation,
-  title={Experimentation in Software Engineering},
-  author={Wohlin, Claes and Runeson, Per and H{\"o}st, Martin and Ohlsson, Magnus C and Regnell, Bj{\"o}rn and Wessl{\'e}n, Anders},
-  year={2012},
-  publisher={Springer}
+  author    = {Wohlin, Claes and Runeson, Per and H{\"o}st, Martin and Ohlsson, Magnus C. and Regnell, Bj{\"o}rn and Wessl{\'e}n, Anders},
+  title     = {Experimentation in Software Engineering},
+  publisher = {Springer},
+  year      = {2012},
+  doi       = {10.1007/978-3-642-29044-2}
 }
 
+@article{kitchenham2002preliminary,
+  author    = {Kitchenham, Barbara A. and Pfleeger, Shari Lawrence and Pickard, Lesley M. and Jones, Peter W. and Hoaglin, David C. and El Emam, Khaled and Rosenberg, Jarrett},
+  title     = {Preliminary Guidelines for Empirical Research in Software Engineering},
+  journal   = {IEEE Transactions on Software Engineering},
+  volume    = {28},
+  number    = {8},
+  pages     = {721--734},
+  year      = {2002},
+  doi       = {10.1109/TSE.2002.1027796}
+}
+
+@article{hall2012systematic,
+  author    = {Hall, Tracy and Beecham, Sarah and Bowes, David and Gray, David and Counsell, Steve},
+  title     = {A Systematic Literature Review on Fault Prediction Performance in Software Engineering},
+  journal   = {IEEE Transactions on Software Engineering},
+  volume    = {38},
+  number    = {6},
+  pages     = {1276--1304},
+  year      = {2012},
+  doi       = {10.1109/TSE.2011.103}
+}
+
+@article{menzies2007data,
+  author    = {Menzies, Tim and Greenwald, Jeremy and Frank, Art},
+  title     = {Data Mining Static Code Attributes to Learn Defect Predictors},
+  journal   = {IEEE Transactions on Software Engineering},
+  volume    = {33},
+  number    = {1},
+  pages     = {2--13},
+  year      = {2007},
+  doi       = {10.1109/TSE.2007.256941}
+}
+
+@inproceedings{arcuri2011practical,
+  author    = {Arcuri, Andrea and Briand, Lionel},
+  title     = {A Practical Guide for Using Statistical Tests to Assess Randomized Algorithms in Software Engineering},
+  booktitle = {Proceedings of the 33rd International Conference on Software Engineering (ICSE)},
+  pages     = {1--10},
+  year      = {2011},
+  doi       = {10.1145/1985793.1985795}
+}
+
+@article{cliff1993dominance,
+  author    = {Cliff, Norman},
+  title     = {Dominance Statistics: Ordinal Analyses to Answer Ordinal Questions},
+  journal   = {Psychological Bulletin},
+  volume    = {114},
+  number    = {3},
+  pages     = {494--509},
+  year      = {1993},
+  doi       = {10.1037/0033-2909.114.3.494}
+}
+
+@article{lakens2017equivalence,
+  author    = {Lakens, Dani{\"e}l},
+  title     = {Equivalence Tests: A Practical Primer for $t$ Tests, Correlations, and Meta-Analyses},
+  journal   = {Social Psychological and Personality Science},
+  volume    = {8},
+  number    = {4},
+  pages     = {355--362},
+  year      = {2017},
+  doi       = {10.1177/1948550617697177}
+}
+
+% ---------------------------------------------------------------------------
+% Selective Prediction, Rejection, and Learning-to-Defer
+% ---------------------------------------------------------------------------
+
 @article{chow1970optimum,
-  title={On optimum recognition error and reject tradeoff},
-  author={Chow, C.},
-  journal={IEEE Transactions on Information Theory},
-  volume={16},
-  number={1},
-  pages={41--46},
-  year={1970},
-  publisher={IEEE}
+  author    = {Chow, C. K.},
+  title     = {On Optimum Recognition Error and Reject Tradeoff},
+  journal   = {IEEE Transactions on Information Theory},
+  volume    = {16},
+  number    = {1},
+  pages     = {41--46},
+  year      = {1970},
+  doi       = {10.1109/TIT.1970.1054406}
+}
+
+@article{elyaniv2010foundations,
+  author    = {El-Yaniv, Ran and Wiener, Yair},
+  title     = {On the Foundations of Noise-Free Selective Classification},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {11},
+  number    = {53},
+  pages     = {1605--1641},
+  year      = {2010}
+}
+
+@inproceedings{cortes2016learning,
+  author    = {Cortes, Corinna and DeSalvo, Giulia and Mohri, Mehryar},
+  title     = {Learning with Rejection},
+  booktitle = {Algorithmic Learning Theory (ALT)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9925},
+  pages     = {67--82},
+  year      = {2016},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-319-46379-7_5}
+}
+
+@inproceedings{geifman2017selective,
+  author    = {Geifman, Yonatan and El-Yaniv, Ran},
+  title     = {Selective Classification for Deep Neural Networks},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {30},
+  pages     = {4878--4887},
+  year      = {2017}
+}
+
+@inproceedings{geifman2019selectivenet,
+  author    = {Geifman, Yonatan and El-Yaniv, Ran},
+  title     = {{SelectiveNet}: A Deep Neural Network with an Integrated Reject Option},
+  booktitle = {Proceedings of the 36th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {97},
+  pages     = {2151--2159},
+  year      = {2019},
+  publisher = {PMLR}
 }
 
 @inproceedings{madras2018predict,
-  title={Predict responsibly: improving fairness and accuracy by learning to defer},
-  author={Madras, David and Pitassi, Toniann and Zemel, Richard},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
-  volume={31},
-  pages={6147--6156},
-  year={2018}
+  author    = {Madras, David and Pitassi, Toniann and Zemel, Richard},
+  title     = {Predict Responsibly: Improving Fairness and Accuracy by Learning to Defer},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {31},
+  pages     = {6147--6156},
+  year      = {2018}
 }
 
 @inproceedings{mozannar2020consistent,
-  title={Consistent estimators for learning to defer to an expert},
-  author={Mozannar, Hussein and Sontag, David},
-  booktitle={International Conference on Machine Learning (ICML)},
-  pages={7076--7087},
-  year={2020},
-  organization={PMLR}
+  author    = {Mozannar, Hussein and Sontag, David},
+  title     = {Consistent Estimators for Learning to Defer to an Expert},
+  booktitle = {Proceedings of the 37th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {119},
+  pages     = {7076--7087},
+  year      = {2020},
+  publisher = {PMLR}
 }
+
+% ---------------------------------------------------------------------------
+% Uncertainty Estimation and Confidence Calibration
+% ---------------------------------------------------------------------------
 
 @article{murphy1973new,
-  title={A new vector partition of the probability score},
-  author={Murphy, Allan H.},
-  journal={Journal of Applied Meteorology and Climatology},
-  volume={12},
-  number={4},
-  pages={595--600},
-  year={1973}
+  author    = {Murphy, Allan H.},
+  title     = {A New Vector Partition of the Probability Score},
+  journal   = {Journal of Applied Meteorology and Climatology},
+  volume    = {12},
+  number    = {4},
+  pages     = {595--600},
+  year      = {1973},
+  doi       = {10.1175/1520-0450(1973)012<0595:ANVPOT>2.0.CO;2}
 }
 
-@misc{ran2025gdprbenchandroid,
-  title={{GDPR-Bench-Android}: A Benchmark for Evaluating Automated {GDPR} Compliance Detection in {Android}},
-  author={Ran, Huaijin and Zhang, Haoyi and Tang, Xunzhu},
-  year={2025},
-  howpublished={arXiv preprint arXiv:2511.00619}
+@inproceedings{guo2017calibration,
+  author    = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
+  title     = {On Calibration of Modern Neural Networks},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {70},
+  pages     = {1321--1330},
+  year      = {2017},
+  publisher = {PMLR}
 }
+
+@inproceedings{naeini2015obtaining,
+  author    = {Naeini, Mahdi Pakdaman and Cooper, Gregory F. and Hauskrecht, Milos},
+  title     = {Obtaining Well Calibrated Probabilities Using Bayesian Binning into Quantiles},
+  booktitle = {Proceedings of the 29th AAAI Conference on Artificial Intelligence (AAAI)},
+  pages     = {2901--2907},
+  year      = {2015},
+  doi       = {10.1609/aaai.v29i1.9602}
+}
+
+@incollection{platt1999probabilistic,
+  author    = {Platt, John C.},
+  title     = {Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods},
+  booktitle = {Advances in Large Margin Classifiers},
+  editor    = {Smola, Alexander J. and Bartlett, Peter J. and Sch{\"o}lkopf, Bernhard and Schuurmans, Dale},
+  pages     = {61--74},
+  year      = {1999},
+  publisher = {MIT Press}
+}
+
+@inproceedings{tian2023just,
+  author    = {Tian, Katherine and Mitchell, Eric and Zhou, Allan and Sharma, Archit and Rafailov, Rafael and Yao, Huaxiu and Finn, Chelsea and Manning, Christopher D.},
+  title     = {Just Ask for Calibration: Strategies for Eliciting Calibrated Confidence Scores from Language Models Fine-Tuned with Human Feedback},
+  booktitle = {Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {5433--5442},
+  year      = {2023},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2023.emnlp-main.330}
+}
+
+@inproceedings{xiong2024can,
+  author    = {Xiong, Miao and Hu, Zhiyuan and Lu, Xinyang and Li, Yifei and Fu, Jie and He, Junxian and Hooi, Bryan},
+  title     = {Can {LLM}s Express Their Uncertainty? An Empirical Evaluation of Confidence Elicitation in {LLM}s},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://openreview.net/forum?id=gjeQKFxFpZ}
+}
+
+% ---------------------------------------------------------------------------
+% LLM-Assisted Static Analysis and Defect Triage
+% ---------------------------------------------------------------------------
 
 @article{wen2024automatically,
-  title={Automatically Inspecting Thousands of Static Bug Warnings with Large Language Model: How Far Are We?},
-  author={Wen, Cheng and Cai, Yuandao and Zhang, Bin and Cong, Tian},
-  journal={ACM Transactions on Knowledge Discovery from Data},
-  volume={18},
-  number={7},
-  pages={1--34},
-  year={2024},
-  publisher={ACM New York, NY, USA},
-  doi={10.1145/3653718}
+  author    = {Wen, Cheng and Cai, Yuandao and Zhang, Bin and Cong, Tian},
+  title     = {Automatically Inspecting Thousands of Static Bug Warnings with Large Language Model: How Far Are We?},
+  journal   = {ACM Transactions on Knowledge Discovery from Data},
+  volume    = {18},
+  number    = {7},
+  pages     = {1--34},
+  year      = {2024},
+  publisher = {ACM},
+  doi       = {10.1145/3653718}
 }
 
 @misc{chen2024llm4fpm,
-  title={Utilizing Precise and Complete Code Context to Guide {LLM} in Automatic False Positive Mitigation},
-  author={Chen, Jinbao and Xiang, Hongjing and Zhao, Zuohong and Li, Luhao and Zhang, Yu and Ding, Boyao and Li, Qingwei},
-  year={2024},
-  howpublished={arXiv preprint arXiv:2411.03079}
+  author    = {Chen, Jinbao and Xiang, Hongjing and Zhao, Zuohong and Li, Luhao and Zhang, Yu and Ding, Boyao and Li, Qingwei},
+  title     = {Utilizing Precise and Complete Code Context to Guide {LLM} in Automatic False Positive Mitigation},
+  year      = {2024},
+  howpublished = {arXiv preprint arXiv:2411.03079}
 }
 
 @misc{iranmanesh2025zerofalse,
-  title={{ZeroFalse}: Improving Precision in Static Analysis with {LLMs}},
-  author={Iranmanesh, Mohsen and Moradi Sabet, Sina and Marefat, Sina and Javidi Ghasr, Ali and Wilson, Allison and Sharafaldin, Iman and Tayebi, Mohammad A.},
-  year={2025},
-  howpublished={arXiv preprint arXiv:2510.02534}
+  author    = {Iranmanesh, Mohsen and Moradi Sabet, Sina and Marefat, Sina and Javidi Ghasr, Ali and Wilson, Allison and Sharafaldin, Iman and Tayebi, Mohammad A.},
+  title     = {{ZeroFalse}: Improving Precision in Static Analysis with {LLM}s},
+  year      = {2025},
+  howpublished = {arXiv preprint arXiv:2510.02534}
 }
 
 @misc{agrawal2025sastgenius,
-  title={{LLM}-Driven {SAST-Genius}: A Hybrid Static Analysis Framework for Comprehensive and Actionable Security},
-  author={Agrawal, Vaibhav and Ahi, Kiarash},
-  year={2025},
-  howpublished={arXiv preprint arXiv:2509.15433}
+  author    = {Agrawal, Vaibhav and Ahi, Kiarash},
+  title     = {{LLM}-Driven {SAST-Genius}: A Hybrid Static Analysis Framework for Comprehensive and Actionable Security},
+  year      = {2025},
+  howpublished = {arXiv preprint arXiv:2509.15433}
 }
 
-@misc{lin2025adataint,
-  title={{LLM}-Driven Adaptive Source-Sink Identification and False Positive Mitigation for Static Analysis},
-  author={Lin, Shiyin},
-  year={2025},
-  howpublished={arXiv preprint arXiv:2511.04023}
+@inproceedings{lin2025adataint,
+  author    = {Lin, Shiyin},
+  title     = {{LLM}-Driven Adaptive Source--Sink Identification and False Positive Mitigation for Static Analysis},
+  booktitle = {Proceedings of the 2025 8th International Conference on Computer Information Science and Artificial Intelligence (CISAI)},
+  pages     = {1--6},
+  year      = {2025},
+  publisher = {Association for Computing Machinery},
+  doi       = {10.1145/3773365.3773410}
+}
+
+@inproceedings{johnson2013why,
+  author    = {Johnson, Brittany and Song, Yoonki and Murphy-Hill, Emerson and Bowdidge, Robert},
+  title     = {Why Don't Software Developers Use Static Analysis Tools to Find Bugs?},
+  booktitle = {Proceedings of the 35th International Conference on Software Engineering (ICSE)},
+  pages     = {672--681},
+  year      = {2013},
+  doi       = {10.1109/ICSE.2013.6606613}
+}
+
+% ---------------------------------------------------------------------------
+% Source-Code Privacy, Static Taint Analysis, and Regulatory Compliance
+% ---------------------------------------------------------------------------
+
+@misc{ran2025gdprbenchandroid,
+  author    = {Ran, Huaijin and Zhang, Haoyi and Tang, Xunzhu},
+  title     = {{GDPR-Bench-Android}: A Benchmark for Evaluating Automated {GDPR} Compliance Detection in {Android}},
+  year      = {2025},
+  howpublished = {arXiv preprint arXiv:2511.00619}
+}
+
+@inproceedings{arzt2014flowdroid,
+  author    = {Arzt, Steven and Rasthofer, Siegfried and Fritz, Christian and Bodden, Eric and Bartel, Alexandre and Klein, Jacques and Le Traon, Yves and Octeau, Damien and McDaniel, Patrick},
+  title     = {{FlowDroid}: Precise Context, Flow, Field, Object-Sensitive and Lifecycle-Aware Taint Analysis for {Android} Apps},
+  booktitle = {Proceedings of the 35th ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
+  pages     = {259--269},
+  year      = {2014},
+  doi       = {10.1145/2594291.2594299}
+}
+
+@inproceedings{li2015iccta,
+  author    = {Li, Li and Bissyand{\'e}, Tegawend{\'e} F. and Octeau, Damien and Klein, Jacques},
+  title     = {{IccTA}: Detecting Inter-Component Privacy Leaks in {Android} Apps},
+  booktitle = {Proceedings of the 37th International Conference on Software Engineering (ICSE)},
+  volume    = {1},
+  pages     = {280--291},
+  year      = {2015},
+  doi       = {10.1109/ICSE.2015.48}
+}
+
+@inproceedings{wei2014amandroid,
+  author    = {Wei, Fengguo and Roy, Sankardas and Ou, Xinming and Robby},
+  title     = {{Amandroid}: A Precise and General Inter-Component Data Flow Analysis Framework for Security Vetting of {Android} Apps},
+  booktitle = {Proceedings of the 2014 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages     = {1329--1341},
+  year      = {2014},
+  doi       = {10.1145/2660267.2660357}
+}
+
+@inproceedings{andow2019policylint,
+  author    = {Andow, Benjamin and Mahmud, Samin Yaseer and Wang, Wenyu and Whitaker, Justin and Enck, William and Reaves, Bradley and Singh, Kapil and Xie, Tao},
+  title     = {{PolicyLint}: Investigating Internal Privacy Policy Contradictions on {Google Play}},
+  booktitle = {Proceedings of the 28th USENIX Security Symposium (USENIX Security)},
+  pages     = {585--602},
+  year      = {2019}
+}
+
+@inproceedings{harkous2018polisis,
+  author    = {Harkous, Hamza and Fawaz, Kassem and Lebret, R{\'e}mi and Schaub, Florian and Shin, Kang G. and Aberer, Karl},
+  title     = {{Polisis}: Automated Analysis and Presentation of Privacy Policies Using Deep Learning},
+  booktitle = {Proceedings of the 27th USENIX Security Symposium (USENIX Security)},
+  pages     = {531--548},
+  year      = {2018}
+}
+
+@inproceedings{wang2022privguard,
+  author    = {Wang, Lun and Khan, Usmann and Near, Joseph and Pang, Qi and Subramanian, Jithendaraa and Somani, Neel and Gao, Peng and Low, Andrew and Song, Dawn},
+  title     = {{PrivGuard}: Privacy Regulation Compliance Made Easier},
+  booktitle = {Proceedings of the 31st USENIX Security Symposium (USENIX Security)},
+  pages     = {3753--3770},
+  year      = {2022}
 }
 
 @incollection{paramasivan2025ai,
-  title={{AI}-Augmented Site Reliability Engineering: Enhancing Resilience and Compliance in Financial Systems},
-  author={Paramasivan, Sankaranainar and Jayabalan, Kathiresan and Radhakrishnan, Sethuraman},
-  booktitle={Deep Learning and Visual Artificial Intelligence},
-  series={Lecture Notes in Networks and Systems},
-  volume={2097},
-  pages={606--617},
-  year={2025},
-  publisher={Springer Nature Switzerland},
-  doi={10.1007/978-3-032-32476-4_45}
+  author    = {Paramasivan, Sankaranainar and Jayabalan, Kathiresan and Radhakrishnan, Sethuraman},
+  title     = {{AI}-Augmented Site Reliability Engineering: Enhancing Resilience and Compliance in Financial Systems},
+  booktitle = {Deep Learning and Visual Artificial Intelligence},
+  series    = {Lecture Notes in Networks and Systems},
+  volume    = {2097},
+  pages     = {606--617},
+  year      = {2025},
+  publisher = {Springer Nature Switzerland},
+  doi       = {10.1007/978-3-032-32476-4_45}
 }
 
-@article{paramasivan2024acs,
-  title={A Decentralized Agentic Architecture for Real-Time Compliance and Fraud Detection in Cross-Border Payment Systems},
-  author={Paramasivan, Sankaranainar},
-  journal={IEEE IT Professional},
-  year={2024},
-  note={Under review / Preprint}
-}
+% ---------------------------------------------------------------------------
+% Provenance and Audit Standards
+% ---------------------------------------------------------------------------
 
 @techreport{moreau2013prov,
-  title={{PROV-DM}: The {PROV} Data Model},
-  author={Moreau, Luc and Missier, Paolo and others},
-  institution={World Wide Web Consortium (W3C)},
-  type={{W3C} Recommendation},
-  year={2013},
-  url={https://www.w3.org/TR/2013/REC-prov-dm-20130430/}
+  author      = {Moreau, Luc and Missier, Paolo and others},
+  title       = {{PROV-DM}: The {PROV} Data Model},
+  institution = {World Wide Web Consortium (W3C)},
+  type        = {{W3C} Recommendation},
+  year        = {2013},
+  url         = {https://www.w3.org/TR/2013/REC-prov-dm-20130430/}
 }
+
+% ---------------------------------------------------------------------------
+% Dynamic Classifier Selection & Ensemble Foundations
+% ---------------------------------------------------------------------------
+
+@book{kuncheva2004combining,
+  author    = {Kuncheva, Ludmila I.},
+  title     = {Combining Pattern Classifiers: Methods and Algorithms},
+  publisher = {John Wiley \& Sons},
+  year      = {2004},
+  doi       = {10.1002/0471660264}
+}
+
+@article{woods1997combination,
+  author    = {Woods, Kevin and Kegelmeyer, W. Philip and Bowyer, Kevin},
+  title     = {Combination of Multiple Classifiers Using Local Accuracy Estimates},
+  journal   = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume    = {19},
+  number    = {4},
+  pages     = {405--410},
+  year      = {1997},
+  doi       = {10.1109/34.588027}
+}
+
+% ---------------------------------------------------------------------------
+% Nonparametric Effect Size and Rank-Biserial Correlation
+% ---------------------------------------------------------------------------
+
+@article{kerby2014simple,
+  author  = {Kerby, Dave S.},
+  title   = {The Simple Difference Formula: An Approach to Teaching Nonparametric Correlation},
+  journal = {Comprehensive Psychology},
+  volume  = {3},
+  pages   = {11.IT.3.1},
+  year    = {2014},
+  doi     = {10.2466/11.IT.3.1}
+}
+
 

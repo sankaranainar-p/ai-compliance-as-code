@@ -98,22 +98,26 @@ class ComplianceFinding(BaseModel):
         default_factory=list,
         description="Regulation article URLs or official guidance links.",
     )
-    confidence: float = Field(
-        default=0.50,
-        description="Confidence score 0–1. Defaults to neutral baseline 0.50 when missing.",
+    confidence: Optional[float] = Field(
+        default=None,
+        description="Confidence score strictly between 0.01 and 0.99 reflecting epistemic certainty. None if omitted or unparseable.",
         ge=0.0,
         le=1.0,
+    )
+    parse_failure: bool = Field(
+        default=False,
+        description="True if model output failed parsing or omitted confidence.",
     )
 
     @field_validator("confidence", mode="before")
     @classmethod
-    def validate_confidence(cls, v: Any) -> float:
+    def validate_confidence(cls, v: Any) -> Optional[float]:
         if v is None:
-            return 0.50
+            return None
         try:
             val = float(v)
         except (ValueError, TypeError):
-            return 0.50
+            return None
         if val < 0.0:
             return 0.0
         if val > 1.0:

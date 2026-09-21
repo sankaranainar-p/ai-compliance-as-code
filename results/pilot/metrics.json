@@ -1,0 +1,36 @@
+{
+  "total_instances": 20,
+  "total_findings": 33,
+  "finding_confidences_count": 33,
+  "instance_confidences_count": 8,
+  "mean_confidence": 0.9015,
+  "std_confidence": 0.0681,
+  "var_confidence": 0.004637,
+  "min_confidence": 0.62,
+  "max_confidence": 0.99,
+  "unique_confidences_count": 11,
+  "unique_confidences": [
+    0.62,
+    0.82,
+    0.85,
+    0.88,
+    0.91,
+    0.92,
+    0.95,
+    0.96,
+    0.97,
+    0.98,
+    0.99
+  ],
+  "exact_0_50_count": 0,
+  "exact_0_50_proportion": 0.0,
+  "mean_latency_ms": 7477.83,
+  "parse_failure_count": 1,
+  "parse_failure_rate": 0.05,
+  "validation_assertions": {
+    "variance_greater_than_zero": true,
+    "exact_half_proportion_under_25": true,
+    "confidence_in_open_unit_interval": true,
+    "clean_checkpoints_written": true
+  }
+}

@@ -30,6 +30,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-4 / GDPR-Art.32",
         "title": "Unencrypted HTTP outbound call",
         "severity": "high",
+        "confidence": 0.90,
         "violation": "An outbound HTTP (non-TLS) call was detected; sensitive data in transit is not protected.",
         "remediation": "Replace http:// with https:// and validate TLS certificates (do not disable verify).",
         "references": [
@@ -41,6 +42,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-3",
         "title": "Cardholder data field in scope",
         "severity": "high",
+        "confidence": 0.85,
         "violation": "Cardholder data (PAN or card number) field detected; storage, masking, and tokenisation must be verified.",
         "remediation": "Tokenise PANs before storage; never persist full card numbers — store only masked last-4 digits.",
         "references": ["https://www.pcisecuritystandards.org/document_library/"],
@@ -49,6 +51,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-3",
         "title": "CVV/CVC Sensitive Authentication Data present",
         "severity": "high",
+        "confidence": 0.95,
         "violation": "A CVV/CVC field was found; Sensitive Authentication Data must never be stored post-authorisation.",
         "remediation": "Remove all CVV/CVC persistence; purge any existing stored values immediately.",
         "references": ["https://www.pcisecuritystandards.org/document_library/"],
@@ -57,6 +60,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-8 / GDPR-Art.32",
         "title": "Authentication credentials or tokens in scope",
         "severity": "high",
+        "confidence": 0.80,
         "violation": "Authentication credential or token field detected; plaintext storage or logging risk.",
         "remediation": "Hash passwords with bcrypt/Argon2. Store tokens in secure vaults; never log credentials.",
         "references": [
@@ -68,6 +72,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "GDPR-Art.5 / GDPR-Art.25",
         "title": "PII fields detected",
         "severity": "medium",
+        "confidence": 0.70,
         "violation": "Personal data fields were found; lawful basis, minimisation, and retention controls must be verified.",
         "remediation": "Apply data minimisation — collect only fields required for the declared purpose; add retention TTL.",
         "references": [
@@ -79,6 +84,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-7 / GDPR-Art.25",
         "title": "Sensitive fields on unauthenticated endpoint",
         "severity": "high",
+        "confidence": 0.75,
         "violation": "A sensitive data field appears on an endpoint with no detected authentication mechanism.",
         "remediation": "Add authentication guard (JWT, session, API key) before any handler that processes sensitive data.",
         "references": [
@@ -90,6 +96,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "GDPR-Art.5 / PCI-REQ-3",
         "title": "Sensitive data passed to logging call",
         "severity": "high",
+        "confidence": 0.85,
         "violation": "A sensitive field was passed to a logging function; PII or cardholder data is likely logged in plaintext.",
         "remediation": "Remove the sensitive field from the log call or pseudonymise it before logging.",
         "references": [
@@ -101,6 +108,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-4 / GDPR-Art.32",
         "title": "Mixed HTTP and HTTPS outbound calls",
         "severity": "medium",
+        "confidence": 0.65,
         "violation": "Both HTTP and HTTPS outbound calls exist in the same file; sensitive data may travel over the HTTP path.",
         "remediation": "Audit every HTTP call to confirm no sensitive data is sent on that path; migrate all calls to HTTPS.",
         "references": [
@@ -112,6 +120,7 @@ _INDICATOR_TEMPLATES: Dict[str, Dict] = {
         "rule_id": "PCI-REQ-8 / GDPR-Art.32",
         "title": "Password field detected",
         "severity": "medium",
+        "confidence": 0.80,
         "violation": "A password field was detected; the hashing algorithm and logging controls must be verified.",
         "remediation": "Use bcrypt, Argon2id, or scrypt for hashing; ensure the password value is never passed to any logger.",
         "references": [
@@ -171,12 +180,13 @@ def build_fallback_findings(
                     violation=f"Static scanner flagged '{indicator}' — manual review recommended.",
                     remediation="Review the flagged code pattern against the active regulation's requirements.",
                     references=[],
-                    confidence=0.4,
+                    confidence=0.30,
                 )
             )
             continue
 
         line = _indicator_lines.get(indicator)
+        rule_conf = template.get("confidence", 0.70)
         findings.append(
             ComplianceFinding(
                 violation_id=str(uuid.uuid4()),
@@ -191,7 +201,7 @@ def build_fallback_findings(
                 violation=template["violation"],
                 remediation=template["remediation"],
                 references=template["references"],
-                confidence=0.6,
+                confidence=rule_conf,
             )
         )
 

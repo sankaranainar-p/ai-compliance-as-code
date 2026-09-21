@@ -10,11 +10,11 @@ Let $\mathcal{X}$ denote the space of source code artifacts (e.g., methods, comp
 \begin{equation}
 \mathcal{F}(x) = \left\{ \langle r, \text{severity}, \text{target}, \text{evidence} \rangle \;\middle|\; r \in \mathcal{R} \right\}
 \end{equation}
-where $\mathcal{R}$ represents the set of statutory articles under an applicable legal framework (e.g., GDPR Articles 5--49 or MiCA Articles 67--82), $\text{severity} \in \{\text{low}, \text{medium}, \text{high}\}$ characterizes operational risk, $\text{target}$ identifies the impacted software component or processing operation, and $\text{evidence}$ encapsulates the underlying program facts.
+where $\mathcal{R}$ represents the set of statutory articles under an applicable legal framework (e.g., GDPR Articles 5--49), $\text{severity} \in \{\text{low}, \text{medium}, \text{high}\}$ characterizes operational risk, $\text{target}$ identifies the impacted software component or processing operation, and $\text{evidence}$ encapsulates the underlying program facts.
 
 Software compliance verification differs fundamentally from standard bug finding or static security alert triage in two critical dimensions:
 \begin{enumerate}
-    \item \textbf{Asymmetric Defect Penalties:} Under major regulatory regimes such as GDPR (Regulation EU 2016/679) and MiCA (Regulation EU 2023/1114), the operational consequences of classification errors are severely unbalanced. A false negative ($FN$) represents an undetected statutory violation deployed into production, exposing the organization to catastrophic regulatory enforcement, administrative fines (up to 4\% of global annual turnover under GDPR Article 83), mandatory service suspensions, or custodial liability~\cite{paramasivan2025ai}. Conversely, a false positive ($FP$) incurs developer triage and verification overhead. Consequently, the operational defect penalty satisfies $c_{FN} \gg c_{FP}$.
+    \item \textbf{Asymmetric Defect Penalties:} Under regulatory regimes such as GDPR (Regulation EU 2016/679), the operational consequences of classification errors are severely unbalanced. A false negative ($FN$) represents an undetected statutory violation deployed into production, exposing the organization to catastrophic regulatory enforcement, administrative fines (up to 4\% of global annual turnover under GDPR Article 83), mandatory service suspensions, or custodial liability. Conversely, a false positive ($FP$) incurs developer triage and verification overhead. Consequently, the operational defect penalty satisfies $c_{FN} \gg c_{FP}$.
     \item \textbf{High Semantic Disagreement and Epistemic Ambiguity:} Statutory obligations frequently depend on organizational context, data classification semantics, and consent gates outside the syntactic scope of an isolated code slice. Ran et al.~\cite{ran2025gdprbenchandroid} demonstrated that neither purely formal Abstract Syntax Tree (AST) analyzers nor Large Language Models (LLMs) achieve dominant performance across all regulatory articles, exhibiting orthogonal strengths across different code scopes.
 \end{enumerate}
 
@@ -55,7 +55,7 @@ $\bullet$ \textit{Loss objective:} Symmetric precision optimization ($F_1$ or FP
 \begin{enumerate}
     \item \textbf{Bidirectional Routing vs. Unidirectional Post-Processing:} Systems such as LLM4SA~\cite{wen2024automatically} and ZeroFalse~\cite{iranmanesh2025zerofalse} configure the LLM strictly as a pruning filter on top of an existing static analyzer. If the static analyzer fails to flag a violation due to rigid pattern rules (a static false negative), the slice is never presented to the LLM, leaving the defect permanently unmitigated. In contrast, our router evaluates both detectors as symmetric peers, enabling the neural model to catch syntactic omissions while allowing the symbolic detector to override neural hallucinations.
     \item \textbf{Asymmetric Regulatory Loss vs. Alert Precision:} SAST filtering tools optimize for alert noise suppression to mitigate developer fatigue. In regulatory software engineering, suppressing an alert at the cost of incurring a false negative can cause catastrophic liability. Our arbitration framework directly embeds statutory loss weights into the routing objective.
-    \item \textbf{Selective Prediction with Human Deferral:} When detector disagreement reveals high epistemic uncertainty, relying blindly on either automated system violates corporate compliance governance~\cite{paramasivan2024acs}. By formalizing human review as an explicit third action ($H$), our system implements selective classification~\cite{chow1970optimum,madras2018predict,mozannar2020consistent}, bounding maximum operational risk.
+    \item \textbf{Selective Prediction with Human Deferral:} When detector disagreement reveals high epistemic uncertainty, relying blindly on either automated system violates corporate compliance governance~\cite{wang2022privguard}. By formalizing human review as an explicit third action ($H$), our system implements selective classification~\cite{chow1970optimum,elyaniv2010foundations,cortes2016learning,madras2018predict,mozannar2020consistent}, bounding maximum operational risk.
 \end{enumerate}
 
 \subsection{Granularity-Conditioned Feature Representation}
@@ -74,11 +74,11 @@ where:
     \item $\mathbf{h}(x) \in \{0, 1\}^m$ is a binary vector of specific fired syntactic indicators, including unencrypted HTTP outbound sinks (\texttt{hint\_unencrypted\_http\_outbound}), credential parameter presence (\texttt{hint\_password\_field\_present}), and personal data identifiers (\texttt{hint\_personal\_data\_in\_scope}).
 \end{itemize}
 
-Given that the two detectors disagree ($S(x) \neq L(x)$), the probability that the symbolic detector provides the correct verdict is modeled via logistic regression:
+Given that the two detectors disagree ($S(x) \neq L(x)$), the conditional probability that the symbolic detector provides the correct verdict is modeled via a logistic scoring function:
 \begin{equation}
 P(S = 1 \mid S \neq L, x) = \sigma\left( \beta_0 + \boldsymbol{\beta}^T \phi(x) \right) = \frac{1}{1 + \exp\left( -(\beta_0 + \boldsymbol{\beta}^T \phi(x)) \right)}
 \end{equation}
-The parameter vector $\boldsymbol{\beta}$ is estimated via maximum likelihood estimation across training folds in a nested cross-validation regime.
+While standard estimation would fit the parameter vector $\boldsymbol{\beta}$ via maximum likelihood estimation (MLE) across training folds, unregularized in-fold MLE encounters severe sample sparsity and quasi-complete separation on the benchmark corpus: detector disagreement occurs on only 19 of 881 instances ($2.16\%$), leaving approximately 15 disagreement instances per training fold across $d=13$ candidate features. Under this extreme sparsity, unconstrained in-fold MLE is statistically unidentifiable. In our implementation, Policy~3 is therefore instantiated as a feature-weighted scoring router parameterized by pre-specified structural feature weights $\boldsymbol{\beta}$ derived from pilot heuristics (prioritizing module scope, AST hint counts, and keyword patterns), rather than unconstrained in-fold MLE.
 
 \subsection{Arbitration Policies and Selective Prediction}
 \label{sec:methodology:policies}
@@ -92,15 +92,15 @@ This policy reflects conventional hybrid heuristics that execute both detectors 
 \end{equation}
 Policy 1 always incurs the cumulative execution cost $c_S + c_L$ for every evaluated artifact, making it computationally inefficient across large codebases.
 
-\paragraph{Policy 2: Clairvoyant Oracle (Upper Bound)}
-Policy 2 serves as a theoretical performance ceiling. For each instance $x$, the oracle selects the detector that minimizes realized task loss:
+\paragraph{Policy 2: Cost-Optimal Oracle Selector (Clairvoyant Oracle)}
+Policy 2 evaluates the theoretical limit of automated single-detector selection without deferral. For each instance $x$, the oracle selects whichever single automated detector minimizes realized regulatory loss:
 \begin{equation}
 \pi_{\text{oracle}}(x) = \arg\min_{a \in \{S, L\}} \ell(y_a(x), y^*(x))
 \end{equation}
-where $y^*(x)$ represents the true ground-truth compliance status and $\ell(\cdot)$ denotes operational loss. Policy 2 characterizes the maximum achievable performance under perfect peer complementarity.
+where $y^*(x)$ represents the true ground-truth compliance status and $\ell(\cdot)$ denotes operational loss. Because Policy 2 chooses strictly between $a \in \{S, L\}$ rather than forming a multi-label union of findings, it establishes an optimal operational cost baseline for single-expert routing, but is not an upper bound on union-based policies (such as Policy 1) that aggregate disjoint detections across both models.
 
-\paragraph{Policy 3: Learned Feature Router}
-Policy 3 uses the estimated disagreement probability $P(S=1 \mid S \neq L, x)$. When both detectors yield identical findings ($\mathcal{F}_S(x) = \mathcal{F}_L(x)$), the policy routes to the symbolic detector $S$, avoiding neural execution at runtime. When detectors disagree, it routes according to the maximum likelihood winner:
+\paragraph{Policy 3: Heuristic Scoring Router}
+Policy~3 (Heuristic Scoring Router) uses the estimated disagreement probability $P(S=1 \mid S \neq L, x)$ evaluated with structural feature weights $\boldsymbol{\beta}$. Crucially, because complementary correctness was observed on only 19 of 881 instances in our primary benchmark (Section~\ref{sec:evaluation:complementarity}), asymptotic logistic regression is statistically unidentifiable, precluding unconstrained in-fold MLE training. Consequently, Policy~3 is instantiated as a heuristic scoring router evaluated with pre-specified structural feature weights estimated from a pilot run without in-fold MLE parameter fitting. When both detectors yield identical findings ($\mathcal{F}_S(x) = \mathcal{F}_L(x)$), the policy routes to the symbolic detector $S$, avoiding neural execution at runtime ($c_S = 0.0$). When detectors disagree, it routes according to the scoring function:
 \begin{equation}
 \pi_{\text{P3}}(x) = \begin{cases}
 S & \text{if } \mathcal{F}_S(x) = \mathcal{F}_L(x) \\
@@ -133,17 +133,12 @@ When the router defers ($\pi^*(x) = H$), both candidate findings sets $\mathcal{
 
 To evaluate conditional error probabilities $P(Y \neq y_a \mid x)$ dynamically rather than relying on global error rates, Policy 4 incorporates the verbalized confidence $c_L(x) \in [0.0, 1.0]$ elicited from the neural model alongside the symbolic rule confidence $c_S(x) \in [0.0, 1.0]$.
 
-When the symbolic analyzer flags a candidate violation ($y_S=1$) while the neural analyzer detects no violation ($y_L=0$):
+Under decision-theoretic conditional risk grounded in calibrated posterior probability $\hat{p}_a(x)$ of statutory breach:
 \begin{align}
-P(\text{error}_S \mid x) &= \frac{(1 - P(S \text{ wins})) + (1 - c_S(x))}{2} \\
-P(\text{error}_L \mid x) &= \frac{P(S \text{ wins}) + c_S(x)}{2}
+R(S \mid x) &= c_{FP} \cdot (1 - \hat{p}_S(x)) + c_S \label{eq:calibrated_risk_s} \\
+R(L \mid x) &= c_{FP} \cdot (1 - \hat{p}_L(x)) + c_L \label{eq:calibrated_risk_l}
 \end{align}
-Conversely, when the neural detector flags a violation ($y_L=1$) that the symbolic detector misses ($y_S=0$):
-\begin{align}
-P(\text{error}_L \mid x) &= \frac{P(S \text{ wins}) + (1 - c_L(x))}{2} \\
-P(\text{error}_S \mid x) &= \frac{(1 - P(S \text{ wins})) + c_L(x)}{2}
-\end{align}
-These continuous probabilities are substituted directly into Equations~(\ref{eq:risk_s}) and (\ref{eq:risk_l}), coupling operational risk directly to detector confidence.
+where $\hat{p}_S(x)$ and $\hat{p}_L(x)$ denote the calibrated posterior confidence estimates elicited from the symbolic and neural experts, respectively, coupling operational risk directly to detector confidence without ad-hoc heuristic averaging.
 
 To ensure that elicited confidences reflect empirical probabilities rather than uncalibrated overconfidence, we evaluate detector calibration using Murphy's vector partition of the Brier score~\cite{murphy1973new}:
 \begin{equation}
@@ -164,7 +159,7 @@ where $z_{0.975} \approx 1.95996$.
 \subsection{Cryptographic Provenance and Audit Sufficiency}
 \label{sec:methodology:audit}
 
-A compliance verdict generated by automated AI pipelines is legally indefensible unless accompanied by an evidentiary audit trail sufficient for an independent external auditor to verify the determination without re-running non-deterministic inference~\cite{paramasivan2025ai}.
+A compliance verdict generated by automated AI pipelines is legally indefensible unless accompanied by an evidentiary audit trail sufficient for an external auditor to verify the determination without re-running non-deterministic inference.
 
 We formalize an immutable audit record schema $R$ structured according to the W3C PROV-DM standard~\cite{moreau2013prov}:
 \begin{equation}
@@ -178,8 +173,8 @@ where:
     \item $\mathcal{H}_{\text{crypto}}$ stores SHA-256 cryptographic digests of the input source slice, the active rule pack, and the execution timestamp, guaranteeing tamper-evident immutability.
 \end{itemize}
 
-\paragraph{Clean-Room Independent Verifier $V(R)$}
-To establish the operational sufficiency of record $R$, we design a clean-room independent verifier $V(R)$. The verifier operates under strict isolation: it possesses strictly zero access to raw source code, repository histories, git metadata, forward detector heuristics, or ground-truth labels. The verifier accepts exclusively the anonymized record $R$ and executes formal deductive inference rules:
+\paragraph{Decoupled Verifier $V(R)$}
+To evaluate the evidentiary lossiness of record $R$, we design a decoupled verifier $V(R)$. The verifier operates under syntactic isolation: it possesses strictly zero access to raw source code, repository histories, git metadata, forward detector heuristics, or ground-truth labels, and the production record builder operates strictly without access to ground truth $Y$. Evaluation with identifier alpha-renaming revealed that the synthetic 40-instance fixture suffered from lexical comment leakage and ground-truth argument passing. Under leak-controlled re-evaluation, reconstructability dropped to the majority baseline (25.0\%), and on 887 real-world snippets achieved 45.9\% (below the 49.8\% Article 6 baseline). Because the verifier shares the conceptual premise-to-conclusion rules of the record schema, it evaluates record lossiness under an assumed ontology rather than auditor-independent sufficiency. The verifier accepts exclusively the anonymized record $R$ and executes formal deductive inference rules:
 \begin{align}
 \text{GDPR Art.~32} &\Longleftarrow \left( \mathcal{P}_{\text{static}}(\text{HTTP}) \vee \mathcal{P}_{\text{static}}(\text{Password}) \right) \wedge \exists \langle v, \text{transmits\_to}, \texttt{sink\_http} \rangle \in \mathcal{G}_{\text{AST}} \\
 \text{GDPR Art.~5} &\Longleftarrow \mathcal{P}_{\text{static}}(\text{PII}) \wedge \exists \langle v, \text{assigned\_from}, \texttt{source\_pii} \rangle \in \mathcal{G}_{\text{AST}} \\
@@ -194,7 +189,7 @@ We define the minimal sufficient audit record $R^*$ as the smallest subset of pr
 \begin{equation}
 R^* = \arg\min_{R' \subseteq R} \left\{ |R'| \;\middle|\; \mathbb{E}\left[ \ell(V(R'), Y) \right] \le \mathbb{E}\left[ \ell(V(R), Y) \right] + \delta \right\}
 \end{equation}
-To formally prove that $V(R)$ reconstructs verdicts from the factual causal evidence in $R$ rather than exploiting fixed prior distributions, we benchmark $V(R)$ against a scrambled permutation baseline $V(R_{\text{permuted}})$, in which evidence-to-instance bindings are randomly shuffled across benchmark instances. The permutation degradation gap:
+To test whether $V(R)$ reconstructs verdicts from the evidence in $R$ rather than exploiting fixed prior distributions, we benchmark $V(R)$ against a scrambled permutation baseline $V(R_{\text{permuted}})$, in which evidence-to-instance bindings are randomly shuffled across benchmark instances. The permutation degradation gap:
 \begin{equation}
 \Delta_{\text{rec}} = \text{Acc}(V(R)) - \text{Acc}(V(R_{\text{permuted}}))
 \end{equation}

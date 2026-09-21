@@ -280,6 +280,7 @@ class TestDeduplication:
             "rule_id": "PCI-REQ-8 / GDPR-Art.32",
             "title": "Password field detected",        # matches static scanner title
             "severity": "high",
+            "confidence": 1.0,
             "violation": "Password field found — LLM version.",
             "remediation": "Use bcrypt.",
             "references": [],

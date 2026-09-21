@@ -48,7 +48,7 @@ class LLMDetector:
         )
         return findings
 
-    def detect_with_provider_info(
+    def detect_detailed(
         self,
         code: str,
         *,
@@ -56,8 +56,9 @@ class LLMDetector:
         file_path: str = "untitled",
         regulation: str = "GDPR",
         extra_context: Optional[str] = None,
-    ) -> Tuple[List[ComplianceFinding], str]:
-        """Analyze code using the LLM, returning (findings, provider_name)."""
+    ) -> Dict[str, Any]:
+        """Analyze code returning detailed diagnostics: findings, provider, prompt, response, latency."""
+        import time
         import api.main
 
         hint_dict = hint if hint is not None else scan(code, file_path=file_path)
@@ -73,6 +74,36 @@ class LLMDetector:
         )
 
         call_fn = self._resolve_call_llm()
+        t0 = time.perf_counter()
         raw_text, provider_label = call_fn(system_prompt, user_turn)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+
         findings = api.main._parse_findings(raw_text, file_path)
-        return findings, provider_label
+        return {
+            "findings": findings,
+            "provider": provider_label,
+            "system_prompt": system_prompt,
+            "user_turn": user_turn,
+            "raw_prompt": f"{system_prompt}\n\n---\n\n{user_turn}",
+            "raw_response": raw_text,
+            "latency_ms": round(latency_ms, 2),
+        }
+
+    def detect_with_provider_info(
+        self,
+        code: str,
+        *,
+        hint: Optional[Dict[str, Any]] = None,
+        file_path: str = "untitled",
+        regulation: str = "GDPR",
+        extra_context: Optional[str] = None,
+    ) -> Tuple[List[ComplianceFinding], str]:
+        """Analyze code using the LLM, returning (findings, provider_name)."""
+        res = self.detect_detailed(
+            code,
+            hint=hint,
+            file_path=file_path,
+            regulation=regulation,
+            extra_context=extra_context,
+        )
+        return res["findings"], res["provider"]

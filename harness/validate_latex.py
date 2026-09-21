@@ -397,7 +397,7 @@ class LaTeXValidator:
 
                 non_math_str = "".join(non_math_chars)
                 # Exclude commands where raw underscores are valid LaTeX identifier syntax
-                safe_text = re.sub(r"\\(label|ref|pageref|cite|input|include|usepackage|documentclass|begin|end|url)\{[^{}]*\}", "", non_math_str)
+                safe_text = re.sub(r"\\(label|ref|eqref|pageref|cite|input|include|usepackage|documentclass|begin|end|url|includegraphics)(?:\[[^\]]*\])?\{[^{}]*\}", "", non_math_str)
 
                 for m in re.finditer(r"(?<!\\)_", safe_text):
                     snippet = safe_text[max(0, m.start() - 10):min(len(safe_text), m.end() + 10)]

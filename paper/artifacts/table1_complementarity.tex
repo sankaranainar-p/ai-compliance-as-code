@@ -1,27 +1,27 @@
 \begin{table*}[t]
 \centering
-\caption{Four-cell contingency breakdown and detector disagreement across benchmark partitions (GDPR-Bench-Android, $N=50$). Cell 1: Both correct; Cell 2: Both incorrect; Cell 3: Static-only correct; Cell 4: LLM-only correct.}
+\caption{Four-cell contingency breakdown and detector disagreement across benchmark partitions (GDPR-Bench-Android, $N=881$). Cell 1: Both correct; Cell 2: Both incorrect; Cell 3: Static-only correct; Cell 4: LLM-only correct.}
 \label{tab:complementarity_matrix}
 \small
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Partition Scope} & \textbf{Total ($N$)} & \textbf{Both Correct} & \textbf{Both Incorrect} & \textbf{Static Only} & \textbf{LLM Only} & \textbf{Disagreement Rate} \\
 \midrule
-\textbf{Global Benchmark} & 50 & 0 (0.0\%) & 49 (98.0\%) & 1 (2.0\%) & 0 (0.0\%) & 2.0\% \\
+\textbf{Global Benchmark} & 881 & 0 (0.0\%) & 862 (97.8\%) & 11 (1.2\%) & 8 (0.9\%) & 2.2\% \\
 \midrule
 \multicolumn{7}{l}{\textit{\textbf{Partitioned by Granularity Scope}}} \\
   File Scope & 0 & 0 (0.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
-  Module Scope & 15 & 0 (0.0\%) & 15 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
-  Line Scope & 35 & 0 (0.0\%) & 34 (97.1\%) & 1 (2.9\%) & 0 (0.0\%) & 2.9\% \\
+  Module Scope & 460 & 0 (0.0\%) & 445 (96.7\%) & 8 (1.7\%) & 7 (1.5\%) & 3.3\% \\
+  Line Scope & 421 & 0 (0.0\%) & 417 (99.1\%) & 3 (0.7\%) & 1 (0.2\%) & 0.9\% \\
 \midrule
 \multicolumn{7}{l}{\textit{\textbf{Partitioned by Key GDPR Articles}}} \\
-  Article 5 (Data Minimisation) & 17 & 0 (0.0\%) & 16 (94.1\%) & 1 (5.9\%) & 0 (0.0\%) & 5.9\% \\
-  Article 6 (Lawfulness of Processing) & 13 & 0 (0.0\%) & 13 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
-  Article 25 (Data Protection by Design) & 5 & 0 (0.0\%) & 5 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
-  Article 32 (Security of Processing) & 4 & 0 (0.0\%) & 4 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
-  Other GDPR Articles & 11 & 0 (0.0\%) & 11 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
+  Article 5 (Data Minimisation) & 425 & 0 (0.0\%) & 419 (98.6\%) & 5 (1.2\%) & 1 (0.2\%) & 1.4\% \\
+  Article 6 (Lawfulness of Processing) & 136 & 0 (0.0\%) & 136 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
+  Article 25 (Data Protection by Design) & 109 & 0 (0.0\%) & 106 (97.2\%) & 0 (0.0\%) & 3 (2.8\%) & 2.8\% \\
+  Article 32 (Security of Processing) & 80 & 0 (0.0\%) & 70 (87.5\%) & 6 (7.5\%) & 4 (5.0\%) & 12.5\% \\
+  Other GDPR Articles & 131 & 0 (0.0\%) & 131 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0.0\% \\
 \midrule
-\multicolumn{7}{l}{\textit{Note: Preliminary sample evaluation ($N=50$); final results await completion of full benchmark run.}} \\
+\multicolumn{7}{l}{\textit{Note: Preliminary sample evaluation ($N=881$); final results await completion of full benchmark run.}} \\
 \bottomrule
 \end{tabular}
 \end{table*}

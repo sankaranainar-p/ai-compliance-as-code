@@ -1,0 +1,127 @@
+{
+  "num_instances": 881,
+  "policies": {
+    "Policy 1 (Baseline)": {
+      "name": "Policy 1 (Baseline)",
+      "accuracy": 0.0136,
+      "accuracy_ci_95": [
+        0.0078,
+        0.0237
+      ],
+      "macro_f1": 0.0321,
+      "mean_cost": 2.0584,
+      "cost_std": 1.4434,
+      "abstention_rate": 0.0,
+      "symbolic_routing_rate": 0.0,
+      "neural_routing_rate": 0.0
+    },
+    "Policy 2 (Oracle)": {
+      "name": "Policy 2 (Oracle)",
+      "accuracy": 0.0079,
+      "accuracy_ci_95": [
+        0.0039,
+        0.0163
+      ],
+      "macro_f1": 0.0203,
+      "mean_cost": 1.9667,
+      "cost_std": 1.4475,
+      "abstention_rate": 0.0,
+      "symbolic_routing_rate": 0.8093,
+      "neural_routing_rate": 0.1907
+    },
+    "Policy 3 (Learned)": {
+      "name": "Policy 3 (Learned)",
+      "accuracy": 0.0068,
+      "accuracy_ci_95": [
+        0.0031,
+        0.0148
+      ],
+      "macro_f1": 0.0254,
+      "mean_cost": 2.1044,
+      "cost_std": 1.4446,
+      "abstention_rate": 0.0,
+      "symbolic_routing_rate": 0.5448,
+      "neural_routing_rate": 0.4552
+    },
+    "Policy 4 (CostReject)": {
+      "name": "Policy 4 (CostReject)",
+      "accuracy": 0.0136,
+      "accuracy_ci_95": [
+        0.0078,
+        0.0237
+      ],
+      "macro_f1": 0.032,
+      "mean_cost": 2.0582,
+      "cost_std": 1.4434,
+      "abstention_rate": 0.0,
+      "symbolic_routing_rate": 0.5596,
+      "neural_routing_rate": 0.4404
+    }
+  },
+  "hypothesis_testing": {
+    "mcnemar": {
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "comparison": "Policy 4 (CostSensitiveReject) vs Policy 1 (FixedConfidenceMerge)"
+    },
+    "wilcoxon": {
+      "statistic": 1.0,
+      "p_value": 1.0,
+      "comparison": "Policy 4 (CostSensitiveReject) vs Policy 1 (FixedConfidenceMerge)"
+    },
+    "effect_sizes": {
+      "n": 881,
+      "p4_cheaper": 1,
+      "p4_costlier": 0,
+      "ties": 880,
+      "paired_win_fraction": 0.0011350737797956867,
+      "cliffs_delta": 6.313123179340369e-05,
+      "rank_biserial_paired": 1.0,
+      "cohens_d": 7.859314914779912e-05,
+      "mean_cost_diff": 0.00011350737797956877,
+      "relative_cost_diff": 5.5144727336895735e-05,
+      "n_diff_0_01": 0,
+      "n_diff_other": 1
+    }
+  },
+  "detector_counts": {
+    "static": {
+      "n": 881,
+      "exact_match_tp": 11,
+      "exact_match_fn": 870,
+      "any_correct_label": 81,
+      "nonempty_prediction": 132,
+      "with_incorrect_label": 56
+    },
+    "neural": {
+      "n": 881,
+      "exact_match_tp": 8,
+      "exact_match_fn": 873,
+      "any_correct_label": 139,
+      "nonempty_prediction": 388,
+      "with_incorrect_label": 373
+    }
+  },
+  "nested_cv": {
+    "best_tau": 0.1,
+    "grid": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ]
+  },
+  "pareto_frontier": [
+    {
+      "label": "Policy 4 (tau=0.05)",
+      "cost": 1.1214,
+      "macro_f1": 0.3599
+    }
+  ],
+  "summary_table_markdown": "# Phase 3 Cost-Sensitive Arbitration Benchmark (Contribution C2)\n\n- **Evaluated Benchmark Instances (N):** 881\n- **Optimal Abstention Threshold (tau*):** 0.1000\n\n## 1. Out-of-Fold Policy Performance Comparison (5x3 Nested CV)\n| Policy | Exact-Match Acc | 95% Wilson CI | Macro-F1 | Mean Cost | Cost Std | Abstain % | Symbolic % | Neural % |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| **Policy 1 (Baseline)** | 1.36% | [0.8%, 2.4%] | **0.0321** | 2.0584 | 1.4434 | 0.0% | 0.0% | 0.0% |\n| **Policy 2 (Oracle)** | 0.79% | [0.4%, 1.6%] | **0.0203** | 1.9667 | 1.4475 | 0.0% | 80.9% | 19.1% |\n| **Policy 3 (Learned)** | 0.68% | [0.3%, 1.5%] | **0.0254** | 2.1044 | 1.4446 | 0.0% | 54.5% | 45.5% |\n| **Policy 4 (CostReject)** | 1.36% | [0.8%, 2.4%] | **0.0320** | 2.0582 | 1.4434 | 0.0% | 56.0% | 44.0% |\n\n## 2. Statistical Significance Testing (Policy 4 vs Policy 1)\n- **McNemar's Chi-Square Test:** chi2 = 0.0000, p = 1.0000e+00\n- **Wilcoxon Signed-Rank Test:** W = 1.0000, p = 1.0000e+00\n\n## 3. Pareto Frontier Coordinates (Normalized Cost vs Macro-F1)\n| Policy Configuration | Normalized Cost | Macro-F1 |\n| :--- | :---: | :---: |\n| Policy 4 (tau=0.05) | 1.1214 | **0.3599** |\n"
+}

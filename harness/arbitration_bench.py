@@ -44,6 +44,7 @@ from arbitration.cost_router import (
     extract_runtime_features,
 )
 from arbitration.fixed_confidence import FixedConfidenceMerge
+from arbitration.oracle import OracleRouter, simulate_oracle_instance
 from harness.complementarity import (
     align_detector_runs,
     load_records,
@@ -128,6 +129,8 @@ class ArbitrationBenchmarkMetrics:
     best_tau: float
     pareto_frontier: List[Dict[str, float]]
     markdown_summary: str = ""
+    effect_sizes: Dict[str, float] = field(default_factory=dict)
+    detector_counts: Dict[str, Dict[str, int]] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -141,10 +144,12 @@ class ArbitrationBenchmarkMetrics:
                 },
                 "wilcoxon": {
                     "statistic": round(self.wilcoxon_stat, 4),
-                    "p_value": round(self.wilcoxon_p_value, 6),
+                    "p_value": self.wilcoxon_p_value,
                     "comparison": "Policy 4 (CostSensitiveReject) vs Policy 1 (FixedConfidenceMerge)",
                 },
+                "effect_sizes": self.effect_sizes,
             },
+            "detector_counts": self.detector_counts,
             "nested_cv": {
                 "best_tau": round(self.best_tau, 4),
                 "grid": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
@@ -172,35 +177,6 @@ def calculate_instance_loss(
     fp_count = len(p_set - g_set)
 
     return (fn_count * c_fn) + (fp_count * c_fp)
-
-
-def simulate_oracle_instance(
-    rec: Dict[str, Any],
-    c_fn: float = 1.0,
-    c_fp: float = 0.1,
-    c_h: float = 0.25,
-    c_l: float = 0.01,
-    c_s: float = 0.0,
-    epsilon_h: float = 0.02,
-) -> Tuple[List[int], float, str]:
-    """Evaluate clairvoyant Oracle Upper Bound on an instance."""
-    gt = rec.get("ground_truth", [])
-    s_pred = rec.get("static_record", {}).get("predicted", [])
-    l_pred = rec.get("llm_record", {}).get("predicted", [])
-
-    s_loss = c_s + calculate_instance_loss(s_pred, gt, c_fn=c_fn, c_fp=c_fp)
-    l_loss = c_l + calculate_instance_loss(l_pred, gt, c_fn=c_fn, c_fp=c_fp)
-    h_loss = c_h + (epsilon_h * ((c_fn + c_fp) / 2.0))
-
-    best_loss = min(s_loss, l_loss, h_loss)
-
-    if best_loss == s_loss:
-        return list(s_pred), s_loss, "symbolic"
-    elif best_loss == l_loss:
-        return list(l_pred), l_loss, "neural"
-    else:
-        # Human resolves with probability 1 - epsilon_h
-        return list(gt), h_loss, "abstain"
 
 
 def evaluate_policy_predictions(
@@ -240,7 +216,7 @@ def evaluate_policy_predictions(
     sym_count = sum(1 for a in actions if a == "symbolic")
     neu_count = sum(1 for a in actions if a == "neural")
 
-    return PolicyEvaluationResult(
+    res = PolicyEvaluationResult(
         name=policy_name,
         accuracy=acc,
         accuracy_ci_95=acc_ci,
@@ -254,6 +230,14 @@ def evaluate_policy_predictions(
         costs=list(costs),
         actions=list(actions),
     )
+
+    # Defect B4: Assert Policy 2 (Oracle) has an abstention rate of strictly 0.0%
+    if "Oracle" in policy_name or "Policy 2" in policy_name:
+        assert res.abstention_rate == 0.0, (
+            f"Policy 2 (Oracle) must have strictly 0.0% abstention rate, got {res.abstention_rate:.4f}"
+        )
+
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -326,11 +310,11 @@ def run_nested_cross_validation(
                             features=features,
                         )
                         if min(rs, rl) >= rh:
-                            t_costs.append(rh)
+                            t_costs.append(rh + c_l)
                         elif rs < rl:
-                            t_costs.append(c_s + calculate_instance_loss(s_preds, gt, c_fn, c_fp))
+                            t_costs.append(c_s + c_l + calculate_instance_loss(s_preds, gt, c_fn, c_fp))
                         else:
-                            t_costs.append(c_l + calculate_instance_loss(l_preds, gt, c_fn, c_fp))
+                            t_costs.append(c_s + c_l + calculate_instance_loss(l_preds, gt, c_fn, c_fp))
                     tau_scores[t].append(float(np.mean(t_costs)))
 
             # Select tau with lowest inner validation cost
@@ -377,15 +361,15 @@ def run_nested_cross_validation(
 
             if set(s_preds) == set(l_preds):
                 p3_pred = list(s_preds)
-                p3_loss = c_s + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
+                p3_loss = c_s + c_l + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
                 p3_act = "symbolic"
             elif prob_s_sig >= 0.5:
                 p3_pred = list(s_preds)
-                p3_loss = c_s + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
+                p3_loss = c_s + c_l + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
                 p3_act = "symbolic"
             else:
                 p3_pred = list(l_preds)
-                p3_loss = c_l + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
+                p3_loss = c_s + c_l + calculate_instance_loss(p3_pred, gt, c_fn, c_fp)
                 p3_act = "neural"
 
             oof_data["Policy 3 (Learned)"]["preds"].append(p3_pred)
@@ -401,15 +385,15 @@ def run_nested_cross_validation(
 
             if min(rs, rl) >= rh:
                 p4_pred = list(gt) if np.random.rand() >= epsilon_h else ([99] if 99 not in gt else [98])
-                p4_loss = rh
+                p4_loss = rh + c_l
                 p4_act = "abstain"
             elif rs < rl:
                 p4_pred = list(s_preds)
-                p4_loss = c_s + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
+                p4_loss = c_s + c_l + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
                 p4_act = "symbolic"
             else:
                 p4_pred = list(l_preds)
-                p4_loss = c_l + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
+                p4_loss = c_s + c_l + calculate_instance_loss(p4_pred, gt, c_fn, c_fp)
                 p4_act = "neural"
 
             oof_data["Policy 4 (CostReject)"]["preds"].append(p4_pred)
@@ -482,6 +466,72 @@ def compute_hypothesis_tests(
     return chi2, mcnemar_p, wilcoxon_stat, wilcoxon_p
 
 
+def compute_effect_sizes(
+    p4_costs: Sequence[float],
+    p1_costs: Sequence[float],
+    tol: float = 1e-9,
+) -> Dict[str, float]:
+    """Effect sizes for Policy 4 vs Policy 1 cost, from per-instance out-of-fold costs.
+
+    paired_win_fraction: (#P4 cheaper - #P4 costlier) / n, ties in the denominator.
+    cliffs_delta: unpaired, P(P1 > P4) - P(P1 < P4) over all n^2 cross pairs.
+    rank_biserial_paired: matched-pairs rank-biserial (W+ - W-) / (W+ + W-).
+    """
+    x = np.asarray(p1_costs, dtype=float)
+    y = np.asarray(p4_costs, dtype=float)
+    n = len(x)
+    if n == 0 or n != len(y):
+        return {}
+    d = x - y
+    wins = int(np.sum(d > tol))
+    losses = int(np.sum(d < -tol))
+    gt = int(np.sum(x[:, None] > y[None, :] + tol))
+    lt = int(np.sum(x[:, None] < y[None, :] - tol))
+    nz = d[np.abs(d) > tol]
+    ranks = stats.rankdata(np.abs(nz))
+    w_plus = float(ranks[nz > 0].sum())
+    w_minus = float(ranks[nz < 0].sum())
+    pooled = float(np.sqrt((x.var(ddof=1) + y.var(ddof=1)) / 2.0)) if n > 1 else 0.0
+    return {
+        "n": n,
+        "p4_cheaper": wins,
+        "p4_costlier": losses,
+        "ties": n - wins - losses,
+        "paired_win_fraction": (wins - losses) / n,
+        "cliffs_delta": (gt - lt) / float(n * n),
+        "rank_biserial_paired": (w_plus - w_minus) / (w_plus + w_minus) if (w_plus + w_minus) > 0 else 0.0,
+        "cohens_d": float(x.mean() - y.mean()) / pooled if pooled > 0 else 0.0,
+        "mean_cost_diff": float(d.mean()),
+        "relative_cost_diff": float(d.mean() / x.mean()) if x.mean() != 0 else 0.0,
+        "n_diff_0_01": int(np.sum(np.abs(d - 0.01) < tol)),
+        "n_diff_other": int(np.sum((np.abs(d) > tol) & (np.abs(d - 0.01) >= tol))),
+    }
+
+
+def compute_detector_counts(aligned: Sequence[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
+    """Per-detector instance counts: exact-match hits, any-correct-label hits, non-empty and partly-wrong predictions."""
+    counts: Dict[str, Dict[str, int]] = {}
+    for name, rec_key in (("static", "static_record"), ("neural", "llm_record")):
+        exact = any_hit = nonempty = with_wrong = 0
+        for r in aligned:
+            g = set(r.get("ground_truth", []))
+            p = set((r.get(rec_key) or {}).get("predicted") or [])
+            exact += p == g
+            any_hit += bool(p & g)
+            nonempty += bool(p)
+            with_wrong += bool(p - g)
+        n = len(aligned)
+        counts[name] = {
+            "n": n,
+            "exact_match_tp": exact,
+            "exact_match_fn": n - exact,
+            "any_correct_label": any_hit,
+            "nonempty_prediction": nonempty,
+            "with_incorrect_label": with_wrong,
+        }
+    return counts
+
+
 def generate_pareto_frontier(
     aligned_records: List[Dict[str, Any]],
     policy_results: Dict[str, PolicyEvaluationResult],
@@ -514,13 +564,13 @@ def generate_pareto_frontier(
             )
             if min(rs, rl) >= rh:
                 preds.append(gt)
-                costs.append(rh)
+                costs.append(rh + c_l)
             elif rs < rl:
                 preds.append(s_preds)
-                costs.append(c_s + calculate_instance_loss(s_preds, gt, c_fn, c_fp))
+                costs.append(c_s + c_l + calculate_instance_loss(s_preds, gt, c_fn, c_fp))
             else:
                 preds.append(l_preds)
-                costs.append(c_l + calculate_instance_loss(l_preds, gt, c_fn, c_fp))
+                costs.append(c_s + c_l + calculate_instance_loss(l_preds, gt, c_fn, c_fp))
 
         f1 = compute_multilabel_metrics(preds, all_gts).macro_f1
         mean_c = float(np.mean(costs))
@@ -647,6 +697,8 @@ def run_arbitration_benchmark(
         wilcoxon_p_value=w_p,
         best_tau=best_tau,
         pareto_frontier=pareto_pts,
+        effect_sizes=compute_effect_sizes(p4.costs, p1.costs),
+        detector_counts=compute_detector_counts(aligned),
     )
 
     summary_md = generate_markdown_summary(benchmark_metrics)

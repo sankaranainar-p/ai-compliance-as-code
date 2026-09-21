@@ -80,9 +80,10 @@ class FixedConfidenceMerge:
                     matched_similarity = similarity
                     break
 
+            cand_conf = candidate.confidence if candidate.confidence is not None else 0.0
             if duplicate_index == -1:
                 kept.append(candidate)
-                candidate_detector = "llm" if candidate.confidence >= 1.0 else "static"
+                candidate_detector = "llm" if cand_conf >= 1.0 else "static"
                 # Emit decision: finding accepted uncontested
                 self.audit_sink.emit({
                     "action": "accepted_uncontested",
@@ -97,10 +98,11 @@ class FixedConfidenceMerge:
                 })
             else:
                 existing = kept[duplicate_index]
-                candidate_detector = "llm" if candidate.confidence >= 1.0 else "static"
-                existing_detector = "llm" if existing.confidence >= 1.0 else "static"
+                exist_conf = existing.confidence if existing.confidence is not None else 0.0
+                candidate_detector = "llm" if cand_conf >= 1.0 else "static"
+                existing_detector = "llm" if exist_conf >= 1.0 else "static"
 
-                if candidate.confidence > existing.confidence:
+                if cand_conf > exist_conf:
                     kept[duplicate_index] = candidate
                     # Emit decision: candidate replaced existing due to higher confidence
                     self.audit_sink.emit({

@@ -37,6 +37,7 @@ from arbitration.cost_router import (
 from arbitration.fixed_confidence import FixedConfidenceMerge
 from audit.prov_receipt import AuditReceiptBuilder
 from harness.arbitration_bench import (
+    compute_effect_sizes,
     calculate_instance_loss,
     compute_hypothesis_tests,
     compute_wilson_ci,
@@ -345,6 +346,15 @@ class TestCrossValidationAndStatistics:
         assert chi2 >= 0.0
         assert 0.0 <= mcnemar_p <= 1.0
         assert 0.0 <= w_p <= 1.0
+
+    def test_effect_sizes_paired_vs_unpaired(self) -> None:
+        p1 = [1.0, 1.0, 0.5, 0.5]
+        p4 = [0.99, 1.0, 0.49, 0.5]
+        es = compute_effect_sizes(p4, p1)
+        assert es["p4_cheaper"] == 2 and es["p4_costlier"] == 0 and es["ties"] == 2
+        assert es["paired_win_fraction"] == 0.5
+        assert es["rank_biserial_paired"] == 1.0
+        assert abs(es["cliffs_delta"] - 0.25) < 1e-12
 
     def test_nested_cv_execution_on_synthetic_data(self) -> None:
         static_recs, llm_recs = generate_40_synthetic_records()

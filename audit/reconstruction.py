@@ -470,6 +470,17 @@ class CandidateViolation:
         return asdict(self)
 
 
+def is_empty_record(record: AuditRecord) -> bool:
+    """Return True if the audit record contains zero structural evidence (null record)."""
+    evidence = record.evidence_graph or {}
+    nodes = evidence.get("nodes", [])
+    triples = evidence.get("triples", [])
+    paths = evidence.get("data_flow_paths", [])
+    predicates = record.static_predicates or {}
+    has_active_preds = any(bool(v) for v in predicates.values())
+    return len(nodes) == 0 and len(triples) == 0 and len(paths) == 0 and not has_active_preds
+
+
 class ReconstructionVerifier:
     """Independent Clean-Room Verifier V.
 
@@ -477,10 +488,30 @@ class ReconstructionVerifier:
       - Has access ONLY to AuditRecord R.
       - Zero access to raw source code, repository metadata, git histories, or labels.
       - Deduces candidate violations Y_hat = (article, severity, target).
+
+    Defect M1 Remediation:
+      - Decoupled Mode: Operates strictly on the anonymized provenance graph G_AST
+        and risk relations (source_pii -> sink_external, etc.) without circular
+        dependence on static_scanner.py rule predicates.
+      - Composite Mode: Legacy mode verifying composite records (conjunction of
+        static predicates and graph evidence).
+      - Null Record Correction: When evaluated on an empty audit record (Retained Fields: None),
+        predicts the empirical training label prior or chance level rather than relying
+        on an artificial 57.5% default heuristic.
     """
 
-    def __init__(self, confidence_threshold: float = 0.50) -> None:
+    def __init__(
+        self,
+        confidence_threshold: float = 0.50,
+        mode: str = "composite",
+        empirical_priors: Optional[Dict[int, float]] = None,
+        predict_prior_on_empty: bool = True,
+    ) -> None:
         self.confidence_threshold = confidence_threshold
+        self.mode = mode
+        # Empirical class distribution / base rate prior (e.g., from training set)
+        self.empirical_priors = empirical_priors or {5: 0.25, 6: 0.25, 25: 0.20, 32: 0.20}
+        self.predict_prior_on_empty = predict_prior_on_empty
 
     def verify(self, record: AuditRecord) -> List[CandidateViolation]:
         """Deduce candidate GDPR compliance violations strictly from AuditRecord R."""
@@ -491,7 +522,7 @@ class ReconstructionVerifier:
         status = prov.get("status", "completed")
         conf = float(prov.get("calibrated_confidence", 0.85))
 
-        # Check for fallback / human deferral mode
+        # 1. Fallback / human deferral mode
         if routing_action == "abstain" or status == "deferred_to_human":
             findings.append(
                 CandidateViolation(
@@ -504,13 +535,113 @@ class ReconstructionVerifier:
             )
             return findings
 
+        # 2. Null Record Correction: when evaluated on an empty audit record (Retained Fields: None),
+        # predict the empirical training label prior or chance level rather than relying on an artificial 57.5% default heuristic.
+        if is_empty_record(record):
+            if self.predict_prior_on_empty and self.empirical_priors:
+                top_art, top_prob = max(self.empirical_priors.items(), key=lambda x: x[1])
+                meta = ARTICLE_METADATA.get(top_art, {"severity": "medium", "target": "prior_baseline"})
+                findings.append(
+                    CandidateViolation(
+                        article=top_art,
+                        severity=meta["severity"],
+                        target=meta["target"],
+                        confidence=round(top_prob, 4),
+                        rationale=f"Null audit record (Retained Fields: None): predicting empirical training label prior (base rate {top_prob:.2%}).",
+                    )
+                )
+            return findings
+
         predicates = record.static_predicates or {}
         evidence = record.evidence_graph or {}
+        nodes = evidence.get("nodes", [])
         triples = evidence.get("triples", [])
         paths = evidence.get("data_flow_paths", [])
 
-        # Deductive Inference Rule 1: Article 32 (Security of Processing)
-        # Fired if unencrypted network transmission predicate AND graph evidence establishes HTTP sink transmission
+        if self.mode == "decoupled":
+            # -------------------------------------------------------------
+            # Decoupled Abstract Ontology-Matching Engine (Defect M1)
+            # Operates STRICTLY on the anonymized provenance graph G_AST and
+            # risk relations without importing or evaluating static_scanner rules.
+            # -------------------------------------------------------------
+            sink_ids = {str(n.get("id", "")) for n in nodes if n.get("kind") == "sink" or "sink" in str(n.get("id", ""))}
+            source_cats = {str(n.get("category", "")) for n in nodes if n.get("kind") == "source"}
+            source_ids = {str(n.get("id", "")) for n in nodes if n.get("kind") == "source" or "source" in str(n.get("id", ""))}
+
+            # Risk Relation 1: Insecure Network Data Flow -> Article 32 (Security of Processing)
+            has_http_sink = (
+                "sink_http" in sink_ids
+                or any(t.get("object") == "sink_http" or "http" in str(t.get("object", "")).lower() for t in triples)
+                or any(any("sink_http" in str(elem).lower() or "http" in str(elem).lower() for elem in path) for path in paths)
+            )
+            if has_http_sink:
+                findings.append(
+                    CandidateViolation(
+                        article=32,
+                        severity=ARTICLE_METADATA[32]["severity"],
+                        target=ARTICLE_METADATA[32]["target"],
+                        confidence=conf,
+                        rationale="Provenance graph documents data-flow connection to unencrypted HTTP network sink (Article 32).",
+                    )
+                )
+
+            # Risk Relation 2: Personal Data Ingestion / Processing -> Article 5 (Data Minimisation & Principles)
+            has_pii_source = (
+                "pii" in source_cats
+                or any("pii" in sid.lower() for sid in source_ids)
+                or any("pii" in str(t.get("object", "")).lower() or "pii" in str(t.get("subject", "")).lower() for t in triples)
+            )
+            if has_pii_source:
+                findings.append(
+                    CandidateViolation(
+                        article=5,
+                        severity=ARTICLE_METADATA[5]["severity"],
+                        target=ARTICLE_METADATA[5]["target"],
+                        confidence=conf,
+                        rationale="Provenance graph establishes personal data ingestion without boundary filtering (Article 5).",
+                    )
+                )
+
+            # Risk Relation 3: Persistent Local/Telemetry Storage -> Article 25 (Data Protection by Design & Default)
+            has_storage_sink = (
+                "sink_storage" in sink_ids
+                or any(t.get("object") == "sink_storage" or t.get("predicate") == "persisted_in" for t in triples)
+                or any(any("sink_storage" in str(elem) for elem in path) for path in paths)
+            )
+            if has_storage_sink:
+                findings.append(
+                    CandidateViolation(
+                        article=25,
+                        severity=ARTICLE_METADATA[25]["severity"],
+                        target=ARTICLE_METADATA[25]["target"],
+                        confidence=conf,
+                        rationale="Provenance graph documents persistent identifier storage or telemetry sink (Article 25).",
+                    )
+                )
+
+            # Risk Relation 4: Third-Party External Dissemination -> Article 6 (Lawfulness of Processing)
+            has_tp_sink = (
+                "sink_third_party" in sink_ids
+                or any("third_party" in str(t.get("object", "")) or t.get("predicate") == "shared_with" for t in triples)
+                or any(any("sink_third_party" in str(elem) for elem in path) for path in paths)
+            )
+            if has_tp_sink:
+                findings.append(
+                    CandidateViolation(
+                        article=6,
+                        severity=ARTICLE_METADATA[6]["severity"],
+                        target=ARTICLE_METADATA[6]["target"],
+                        confidence=conf,
+                        rationale="Provenance graph confirms external transmission to third-party sink without consent provenance (Article 6).",
+                    )
+                )
+
+            return findings
+
+        # -----------------------------------------------------------------
+        # Composite Mode (Legacy Verification of Composite Records)
+        # Evaluates conjunction of static predicates and graph evidence.
+        # -----------------------------------------------------------------
         has_http_pred = predicates.get("hint_unencrypted_http_outbound", False) or predicates.get("hint_password_field_present", False)
         has_http_graph = any(t.get("object") == "sink_http" or "http" in str(t.get("object")) for t in triples) or any("sink_http" in path for path in paths)
 
@@ -525,8 +656,6 @@ class ReconstructionVerifier:
                 )
             )
 
-        # Deductive Inference Rule 2: Article 5 (Data Minimisation & Principles)
-        # Fired if personal data in scope AND evidence graph establishes PII source ingestion
         has_pii_pred = predicates.get("hint_personal_data_in_scope", False)
         has_pii_graph = any("pii" in str(t.get("object")) or "pii" in str(t.get("subject")) for t in triples)
 
@@ -541,8 +670,6 @@ class ReconstructionVerifier:
                 )
             )
 
-        # Deductive Inference Rule 3: Article 25 (Data Protection by Design & Default)
-        # Fired if telemetry tracking AND storage persistence in evidence graph
         has_tracking_pred = predicates.get("hint_telemetry_tracking", False)
         has_storage_graph = any(t.get("object") == "sink_storage" or t.get("predicate") == "persisted_in" for t in triples)
 
@@ -557,8 +684,6 @@ class ReconstructionVerifier:
                 )
             )
 
-        # Deductive Inference Rule 4: Article 6 (Lawfulness of Processing)
-        # Fired if third-party sharing predicate AND evidence graph establishes third-party sink transmission
         has_tp_pred = predicates.get("hint_third_party_sharing", False)
         has_tp_graph = any("third_party" in str(t.get("object")) or t.get("predicate") == "shared_with" for t in triples)
 
@@ -651,3 +776,114 @@ class ReconstructionVerifier:
                 if c.article == article and c.severity.lower() == (severity or "") and c.target.lower() == (target or ""):
                     return True
         return False
+
+
+class OntologyMatchingVerifier(ReconstructionVerifier):
+    """Clean-Room Ontology-Matching Verifier (Defect M1 Remediation).
+
+    Operates strictly on the anonymized provenance graph G_AST and risk relations
+    without importing or evaluating static_scanner.py rule predicates.
+    """
+
+    def __init__(
+        self,
+        confidence_threshold: float = 0.50,
+        empirical_priors: Optional[Dict[int, float]] = None,
+        predict_prior_on_empty: bool = True,
+    ) -> None:
+        super().__init__(
+            confidence_threshold=confidence_threshold,
+            mode="decoupled",
+            empirical_priors=empirical_priors,
+            predict_prior_on_empty=predict_prior_on_empty,
+        )
+
+
+DecoupledVerifier = OntologyMatchingVerifier
+
+
+# ---------------------------------------------------------------------------
+# 4. Explicit Metric Distinction: Audit Trace Fidelity vs Ground-Truth Recovery
+# ---------------------------------------------------------------------------
+
+def evaluate_audit_trace_fidelity(
+    records: Sequence[AuditRecord],
+    system_verdicts: Sequence[Any],
+    verifier: Optional[ReconstructionVerifier] = None,
+) -> float:
+    """Evaluate Audit Trace Fidelity (Internal Verifiability):
+
+    Measures whether V(R) reconstructs the SYSTEM'S OWN FINDING (y_hat) from R.
+    Formalism: Fidelity_audit = (1 / N) * sum( 1[ V(R_i) == y_hat_i ] )
+
+    Confirms that the audit record schema R is sufficient for an independent auditor
+    to reproduce the forward system's arbitration decision without raw source code.
+    """
+    v = verifier or ReconstructionVerifier()
+    matches = 0
+    total = len(records)
+    if total == 0:
+        return 0.0
+
+    for rec, sys_verd in zip(records, system_verdicts):
+        findings = v.verify(rec)
+        if v.matches_ground_truth(findings, sys_verd):
+            matches += 1
+
+    return matches / total
+
+
+def evaluate_ground_truth_recovery(
+    records: Sequence[AuditRecord],
+    ground_truths: Sequence[Any],
+    verifier: Optional[ReconstructionVerifier] = None,
+) -> float:
+    """Evaluate Ground-Truth Recovery (External Statutory Accuracy):
+
+    Measures whether V(R) reconstructs the ACTUAL STATUTORY VIOLATION (y*) from R.
+    Formalism: Recovery_GT = (1 / N) * sum( 1[ V(R_i) == y*_i ] )
+
+    Demonstrates whether the evidence preserved in R causally aligns with true
+    regulatory non-compliance rather than purely matching the system's own bias.
+    """
+    v = verifier or ReconstructionVerifier()
+    matches = 0
+    total = len(records)
+    if total == 0:
+        return 0.0
+
+    for rec, gt in zip(records, ground_truths):
+        findings = v.verify(rec)
+        if v.matches_ground_truth(findings, gt):
+            matches += 1
+
+    return matches / total
+
+
+def evaluate_records(
+    records: Sequence[AuditRecord],
+    ground_truths: Sequence[Any],
+    verifier: Optional[ReconstructionVerifier] = None,
+) -> float:
+    """Backward-compatible wrapper evaluating Ground-Truth Recovery across records."""
+    return evaluate_ground_truth_recovery(records, ground_truths, verifier=verifier)
+
+
+def evaluate_reconstruction_metrics(
+    records: Sequence[AuditRecord],
+    ground_truths: Sequence[Any],
+    system_verdicts: Optional[Sequence[Any]] = None,
+    verifier: Optional[ReconstructionVerifier] = None,
+) -> Dict[str, float]:
+    """Compute both Audit Trace Fidelity and Ground-Truth Recovery simultaneously."""
+    v = verifier or ReconstructionVerifier()
+    gt_recovery = evaluate_ground_truth_recovery(records, ground_truths, verifier=v)
+    metrics = {
+        "ground_truth_recovery": round(gt_recovery, 4),
+        "reconstruction_accuracy": round(gt_recovery, 4),  # Backward compatibility alias
+    }
+    if system_verdicts is not None:
+        fidelity = evaluate_audit_trace_fidelity(records, system_verdicts, verifier=v)
+        metrics["audit_trace_fidelity"] = round(fidelity, 4)
+    return metrics
+

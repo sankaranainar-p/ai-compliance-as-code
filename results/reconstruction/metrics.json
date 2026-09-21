@@ -1,0 +1,91 @@
+{
+  "num_samples": 40,
+  "intact_accuracy": 0.9,
+  "permuted_accuracy": 0.575,
+  "delta_rec": 0.325,
+  "delta_rec_pct": 32.5,
+  "statistical_significance": {
+    "paired_contingency": {
+      "both_correct": 23,
+      "intact_only": 13,
+      "permuted_only": 0,
+      "both_incorrect": 4
+    },
+    "mcnemar_exact_p_value": 0.000122,
+    "fisher_exact_p_value": 0.000924,
+    "is_statistically_significant": true,
+    "significance_level": "p < 0.01"
+  },
+  "p_value_mcnemar": 0.000122,
+  "p_value_fisher": 0.000924,
+  "is_statistically_significant": true,
+  "ablation_variants": [
+    {
+      "configuration": "Full Record $R$",
+      "dropped_field": "None",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\mathcal{P}_{\\text{static}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.9,
+      "retention_pct": 100.0,
+      "is_minimal": false
+    },
+    {
+      "configuration": "$R \\setminus \\{\\Pi_{\\text{decision}}\\}$",
+      "dropped_field": "decision_provenance",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\mathcal{P}_{\\text{static}}$",
+      "accuracy": 0.9,
+      "retention_pct": 100.0,
+      "is_minimal": true
+    },
+    {
+      "configuration": "$R \\setminus \\{\\mathcal{P}_{\\text{static}}\\}$",
+      "dropped_field": "static_predicates",
+      "retained_fields": "$\\mathcal{G}_{\\text{AST}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.0,
+      "retention_pct": 0.0,
+      "is_minimal": false
+    },
+    {
+      "configuration": "$R \\setminus \\{\\mathcal{G}_{\\text{AST}}\\}$",
+      "dropped_field": "evidence_graph",
+      "retained_fields": "$\\mathcal{P}_{\\text{static}} + \\Pi_{\\text{decision}}$",
+      "accuracy": 0.0,
+      "retention_pct": 0.0,
+      "is_minimal": false
+    },
+    {
+      "configuration": "Scrambled Baseline $R_{\\text{permuted}}$",
+      "dropped_field": "Scrambled Evidence",
+      "retained_fields": "None (Scrambled $\\mathcal{G}_{\\text{AST}}$)",
+      "accuracy": 0.575,
+      "retention_pct": 63.9,
+      "is_minimal": false
+    }
+  ],
+  "minimal_record": "$R \\setminus \\{\\Pi_{\\text{decision}}\\} = \\mathcal{G}_{\\text{AST}} + \\mathcal{P}_{\\text{static}}$",
+  "fallback_evaluation": {
+    "n_samples": 10,
+    "reconstruction_accuracy": 1.0,
+    "deferral_reconstructed": true
+  },
+  "leakage_control": {
+    "n_samples": 40,
+    "hits": 10,
+    "accuracy": 0.25,
+    "fixture_embeds_article_reference": 40,
+    "majority_class_rate": 0.25
+  },
+  "real_data_control": {
+    "n_samples": 887,
+    "any_article_hits": 407,
+    "any_article_accuracy": 0.4589,
+    "exact_set_accuracy": 0.0541,
+    "best_constant_article": 6,
+    "best_constant_accuracy": 0.4983,
+    "shuffled_labels_mean": 0.4647,
+    "shuffled_labels_sd": 0.0054,
+    "modal_output": [
+      5
+    ],
+    "modal_output_share": 0.9143
+  }
+}

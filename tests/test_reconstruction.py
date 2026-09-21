@@ -37,11 +37,7 @@ from audit.reconstruction import (
     build_audit_record,
     ground_truth_metadata,
 )
-from harness.paper_artifacts import (
-    DEFAULT_ABLATION,
-    SYNTHETIC_40_ABLATION,
-    generate_table5_latex,
-)
+from harness.paper_artifacts import generate_table5_latex
 from harness.reconstruction_bench import (
     compute_permutation_significance,
     evaluate_fallback_reconstructability,
@@ -374,11 +370,16 @@ def test_adversarial_backward_ablation_monotonicity_and_r_star():
     assert by_field["decision_provenance"]["retention_pct"] == 100.0
 
     # Table 5 renders R* with an asterisk
-    tex = generate_table5_latex(SYNTHETIC_40_ABLATION, sample_count=40)
+    recon_metrics = json.loads(Path("results/reconstruction/metrics.json").read_text(encoding="utf-8"))
+    tex = generate_table5_latex(recon_metrics, sample_count=40)
     assert r"$R \setminus \{\Pi_{\text{decision}}\}$" in tex
     assert r"\checkmark$^*$" in tex
 
 
+@pytest.mark.skipif(
+    not Path("paper/artifacts/table5_reconstructability_ablation.tex").exists(),
+    reason="Table 5 pruned until full empirical benchmark completes",
+)
 def test_adversarial_latex_and_artifact_integrity():
     """Check 4: Validate paper/artifacts/table5_reconstructability_ablation.tex under
     booktabs, ensure no unescaped underscores, and verify dynamic preliminary caveat."""
@@ -399,7 +400,7 @@ def test_adversarial_latex_and_artifact_integrity():
         m.group(0) for m in re.finditer(r"(?<!\\)_(?![^{]*\})", re.sub(r"\$[^$]+\$", "", content))
     ]
     assert len(non_math_underscores) == 0, f"Found unescaped underscores: {non_math_underscores}"
-    # Dynamic preliminary caveat
-    assert r"\textit{Note: Preliminary sample evaluation ($N=40$); final results await completion of full benchmark run.}" in content
+    # Verify preliminary caveat removed
+    assert "Preliminary sample evaluation" not in content
 
 

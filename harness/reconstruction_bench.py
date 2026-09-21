@@ -24,6 +24,8 @@ import copy
 import json
 import logging
 import os
+import re
+from collections import Counter
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -53,35 +55,26 @@ logger = logging.getLogger("harness.reconstruction_bench")
 # Benchmark Execution Engine
 # ---------------------------------------------------------------------------
 
-def load_or_create_audit_records(
-    records_path: Optional[Path] = None,
-    use_synthetic: bool = False,
-) -> Tuple[List[AuditRecord], List[Any]]:
-    """Load benchmark dataset and convert each instance into an anonymized AuditRecord R."""
-    audit_records: List[AuditRecord] = []
-    ground_truths: List[Any] = []
+def _load_instances(
+    records_path: Optional[Path],
+    use_synthetic: bool,
+) -> List[Tuple[str, List[str], Any]]:
+    """Return (code, hints_fired, ground_truth) triples for the benchmark instances."""
+    instances: List[Tuple[str, List[str], Any]] = []
 
     if use_synthetic or records_path is None or not records_path.exists():
         logger.info("Using 40-instance synthetic benchmark fixture")
         static_recs, _ = generate_40_synthetic_records()
-        for idx, s in enumerate(static_recs):
-            code = s.get("code_snippet", "")
-            hints = s.get("hints_fired", [])
-            gt = s.get("ground_truth", [s.get("target_article", 32)])
-            rec, _ = build_audit_record(
-                code=code,
-                hints_fired=hints,
-                ground_truth=gt,
-                routing_action="symbolic",
-                confidence=0.85,
-                record_id=f"audit_rec_{idx:03d}",
-            )
-            audit_records.append(rec)
-            ground_truths.append(gt)
+        for s in static_recs:
+            instances.append((
+                s.get("code_snippet", ""),
+                s.get("hints_fired", []),
+                s.get("ground_truth", [s.get("target_article", 32)]),
+            ))
     else:
         logger.info("Loading records from %s", records_path)
         lines = [json.loads(l) for l in records_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-        for idx, item in enumerate(lines):
+        for item in lines:
             code = item.get("code_snippet", "")
             hints = item.get("hints_fired", [])
             gt = item.get("ground_truth", [32])
@@ -91,19 +84,130 @@ def load_or_create_audit_records(
                     code = "public void send(String email) { new URL(\"http://api.com\").openConnection(); }"
                 else:
                     code = "public void process(String data) { logger.info(data); }"
+            instances.append((code, hints, gt))
 
-            rec, _ = build_audit_record(
-                code=code,
-                hints_fired=hints,
-                ground_truth=gt,
-                routing_action="symbolic",
-                confidence=0.85,
-                record_id=f"audit_rec_{idx:03d}",
-            )
-            audit_records.append(rec)
-            ground_truths.append(gt)
+    return instances
+
+
+def load_or_create_audit_records(
+    records_path: Optional[Path] = None,
+    use_synthetic: bool = False,
+) -> Tuple[List[AuditRecord], List[Any]]:
+    """Load benchmark dataset and convert each instance into an anonymized AuditRecord R."""
+    audit_records: List[AuditRecord] = []
+    ground_truths: List[Any] = []
+
+    for idx, (code, hints, gt) in enumerate(_load_instances(records_path, use_synthetic)):
+        rec, _ = build_audit_record(
+            code=code,
+            hints_fired=hints,
+            ground_truth=gt,
+            routing_action="symbolic",
+            confidence=0.85,
+            record_id=f"audit_rec_{idx:03d}",
+        )
+        audit_records.append(rec)
+        ground_truths.append(gt)
 
     return audit_records, ground_truths
+
+
+_ARTICLE_REF = re.compile(r"(?:GDPR\s+Art\.|Article)\s*\d+", re.IGNORECASE)
+
+
+def run_leakage_control(
+    records_path: Optional[Path] = None,
+    use_synthetic: bool = False,
+) -> Dict[str, Any]:
+    """Rebuild records without the label and without article references in the code, then re-verify.
+
+    build_audit_record sets static predicates from the ground_truth argument and from
+    'GDPR Art.N' / 'Article N' strings in the code, so the intact benchmark lets the
+    target article reach the verifier. This control removes both channels.
+    """
+    v = ReconstructionVerifier()
+    instances = _load_instances(records_path, use_synthetic)
+    hits = 0
+    for idx, (code, hints, gt) in enumerate(instances):
+        rec, _ = build_audit_record(
+            code=_ARTICLE_REF.sub("", code),
+            hints_fired=hints,
+            routing_action="symbolic",
+            confidence=0.85,
+            record_id=f"leakctl_{idx:03d}",
+        )
+        hits += bool(v.matches_ground_truth(v.verify(rec), gt))
+    n = len(instances)
+    return {
+        "n_samples": n,
+        "hits": hits,
+        "accuracy": round(hits / n, 4) if n else 0.0,
+        "fixture_embeds_article_reference": sum(bool(_ARTICLE_REF.search(c)) for c, _, _ in instances),
+        "majority_class_rate": round(
+            max(Counter(tuple(sorted(gt)) for _, _, gt in instances).values()) / n, 4
+        ) if n else 0.0,
+    }
+
+
+def run_real_data_control(
+    dataset_path: Path = Path("data/gdpr_task2.jsonl"),
+    n_shuffles: int = 200,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Leak-free reconstruction on real GDPR-Bench-Android snippets.
+
+    Records are built from the code alone (no label, no scanner hints) and scored with the
+    verifier's own any-article match. Baselines use the same match on the same instances:
+    a constant article, and the verifier outputs paired with shuffled ground truths.
+    """
+    import ast
+    import random
+
+    rows = [json.loads(l) for l in dataset_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    gts: List[List[int]] = []
+    for r in rows:
+        v_art = r.get("violated_articles", [])
+        gts.append(sorted(ast.literal_eval(v_art) if isinstance(v_art, str) else v_art))
+
+    v = ReconstructionVerifier()
+    outputs: List[set] = []
+    hits = exact = 0
+    for idx, (r, gt) in enumerate(zip(rows, gts)):
+        rec, _ = build_audit_record(
+            code=r.get("code_snippet", "").replace("\\n", "\n"),
+            routing_action="symbolic",
+            confidence=0.85,
+            record_id=f"real_{idx:03d}",
+        )
+        findings = v.verify(rec)
+        outputs.append({c.article for c in findings})
+        hits += bool(v.matches_ground_truth(findings, gt))
+        exact += outputs[-1] == set(gt)
+
+    n = len(rows)
+    arts = sorted({a for g in gts for a in g})
+    constant = {a: sum(a in g for g in gts) / n for a in arts}
+    best_art = max(constant, key=constant.get)
+    rng = random.Random(seed)
+    shuffled: List[float] = []
+    for _ in range(n_shuffles):
+        perm = gts[:]
+        rng.shuffle(perm)
+        shuffled.append(sum(bool(o & set(g)) for o, g in zip(outputs, perm)) / n)
+    mean = sum(shuffled) / n_shuffles
+    top_art, top_cnt = Counter(tuple(sorted(o)) for o in outputs).most_common(1)[0]
+    return {
+        "n_samples": n,
+        "any_article_hits": hits,
+        "any_article_accuracy": round(hits / n, 4),
+        "exact_set_accuracy": round(exact / n, 4),
+        "best_constant_article": best_art,
+        "best_constant_accuracy": round(constant[best_art], 4),
+        "shuffled_labels_mean": round(mean, 4),
+        "shuffled_labels_sd": round((sum((x - mean) ** 2 for x in shuffled) / n_shuffles) ** 0.5, 4),
+        "modal_output": list(top_art),
+        "modal_output_share": round(top_cnt / n, 4),
+    }
 
 
 def evaluate_records(
@@ -375,7 +479,16 @@ def run_reconstruction_benchmark(
     fallback_results = evaluate_fallback_reconstructability()
     logger.info("Fallback Mode Reconstructability: %.4f", fallback_results["reconstruction_accuracy"])
 
-    # 5. Compile Metrics
+    # 5. Label-leakage control
+    leakage_control = run_leakage_control(records_path, use_synthetic=use_synthetic)
+    logger.info("Leak-controlled Accuracy: %.4f (%d/%d)", leakage_control["accuracy"], leakage_control["hits"], leakage_control["n_samples"])
+
+    real_path = Path("data/gdpr_task2.jsonl")
+    real_control = run_real_data_control(real_path) if real_path.exists() else {}
+    if real_control:
+        logger.info("Real-data leak-free accuracy: %.4f (n=%d)", real_control["any_article_accuracy"], real_control["n_samples"])
+
+    # 6. Compile Metrics
     metrics: Dict[str, Any] = {
         "num_samples": n_total,
         "intact_accuracy": round(acc_intact, 4),
@@ -389,6 +502,8 @@ def run_reconstruction_benchmark(
         "ablation_variants": ablation_results,
         "minimal_record": minimal_record,
         "fallback_evaluation": fallback_results,
+        "leakage_control": leakage_control,
+        "real_data_control": real_control,
     }
 
     # Save metrics.json

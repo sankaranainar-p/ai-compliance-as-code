@@ -30,5 +30,14 @@ Thumbs.db
 *.swp
 
 # Evaluation outputs
-results/
 checkpoint.jsonl
+
+# LaTeX build files
+*.aux
+*.out
+*.log
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+paper.zip
+paper_conf/

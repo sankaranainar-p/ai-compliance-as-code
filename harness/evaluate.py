@@ -7,6 +7,15 @@ Supports:
   - Detectors: 'static', 'llm', 'both'
   - Checkpointing every 25 items
   - Throttled concurrency with exponential backoff
+
+Methodological Attribution (Defect M2 Resolution):
+Granularity levels (File, Module, Line) are computed downstream by our Tree-Sitter
+AST resolver (harness.ast_resolver.ASTResolver) rather than pre-existing annotations
+in GDPR-Bench-Android:
+  - File: Evaluates all findings emitted within the source file scope.
+  - Module: Dynamically resolved using Tree-Sitter AST traversal to identify the enclosing
+    class/method node.
+  - Line: Resolves exact 1-indexed source line span overlaps.
 """
 
 from __future__ import annotations
@@ -228,7 +237,17 @@ def evaluate_task1_instance(
     findings = detector.analyze(code, file_path=file_path)
 
     # Sort findings defensively by confidence
-    findings.sort(key=lambda f: getattr(f, "confidence", 1.0), reverse=True)
+    findings.sort(key=lambda f: getattr(f, "confidence", 1.0) or 0.0, reverse=True)
+
+    # -----------------------------------------------------------------------
+    # Downstream Tree-Sitter Granularity Attribution (Defect M2):
+    # The benchmark dataset does not natively annotate file vs. module vs. line
+    # boundaries; these tiers are computed downstream by our Tree-Sitter parser:
+    #   1. File Level: Matches any finding in the analyzed file.
+    #   2. Module Level: Matches findings located within the Tree-Sitter resolved
+    #      enclosing class or method AST node (ASTNodeInfo.overlaps_span).
+    #   3. Line Level: Matches findings overlapping the exact line span.
+    # -----------------------------------------------------------------------
 
     # 1. File level: all predictions in this file
     file_preds: List[int] = []
@@ -368,11 +387,24 @@ def run_evaluation(
     dry_run: bool = False,
     workers: int = 4,
     checkpoint_interval: int = 25,
+    checkpoint_file: Optional[str] = None,
+    resume: bool = True,
 ) -> Tuple[dict[str, Any], Path]:
     """Run the batch evaluation pipeline and write results to output_dir."""
     out_dir = Path(output_dir) if output_dir else Path("./results")
     out_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = out_dir / "checkpoint.jsonl"
+
+    if checkpoint_file is not None:
+        checkpoint_path = out_dir / checkpoint_file
+    elif (out_dir / "checkpoints.jsonl").exists() or "887" in str(out_dir):
+        checkpoint_path = out_dir / "checkpoints.jsonl"
+    else:
+        checkpoint_path = out_dir / "checkpoint.jsonl"
+
+    if not resume and checkpoint_path.exists():
+        logger.info("Resumption disabled (--no-resume): clearing %s", checkpoint_path)
+        checkpoint_path.unlink()
+
     cp_manager = CheckpointManager(checkpoint_path, flush_interval=checkpoint_interval)
 
     mapper = LabelMapper()
@@ -532,6 +564,24 @@ def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
         default=25,
         help="Flush checkpoint every N items (default: 25)",
     )
+    parser.add_argument(
+        "--checkpoint-file",
+        type=str,
+        default=None,
+        help="Checkpoint filename (default: checkpoints.jsonl for gdpr_full_887 or checkpoint.jsonl)",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        default=True,
+        help="Resume execution from existing checkpoint (default: True)",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_false",
+        dest="resume",
+        help="Do not resume execution; reset existing checkpoint progress",
+    )
     return parser.parse_args(args)
 
 
@@ -554,6 +604,8 @@ def main(args: Optional[List[str]] = None) -> None:
         dry_run=cli_args.dry_run,
         workers=cli_args.workers,
         checkpoint_interval=cli_args.checkpoint_interval,
+        checkpoint_file=cli_args.checkpoint_file,
+        resume=cli_args.resume,
     )
 
     print("\n" + "=" * 60)

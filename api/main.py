@@ -209,30 +209,29 @@ def _iter_json_candidates(text: str):
 
 
 def _extract_json_array(text: str) -> str:
-    """Extract the first JSON array or object block from *text*.
+    """Extract the first JSON array or object block from *text*."""
+    # First, attempt to repair any trailing truncation in a top-level array
+    trimmed = text.strip()
+    if trimmed.startswith("[") and not trimmed.endswith("]"):
+        last_brace = trimmed.rfind("}")
+        if last_brace != -1:
+            candidate = trimmed[:last_brace + 1] + "]"
+            try:
+                parsed = json.loads(candidate)
+                if isinstance(parsed, list):
+                    return candidate
+            except json.JSONDecodeError:
+                pass
 
-    Scans for genuinely parseable JSON values and normalises whatever it finds
-    into a JSON array string.  Preference order:
-      1. The first valid top-level array.
-      2. The first valid object — unwrapped when it carries a
-         "violations"/"findings"/"results"/"issues" list, otherwise treated as
-         a single finding and wrapped in an array.
-      3. The original text unchanged, so the caller surfaces the parse error.
-
-    This handles:
-      • Properly formatted array:           [{"rule_id": ...}, ...]
-      • Object wrapper:                      {"violations": [...]}
-      • Single finding object:               {"rule_id": ..., "severity": "high", ...}
-      • Array or object buried in prose:     "Here are the findings: [...]"
-      • Prose brackets before the array:     "Note [see rule 5]: [{...}]"
-      • An object preceding the array:       "{\"a\": 1} then [{...}]"
-    """
     first_object: Optional[dict] = None
 
     for _, value in _iter_json_candidates(text):
         # A list of findings is exactly what we want.
         if isinstance(value, list):
-            return json.dumps(value)
+            if value and isinstance(value[0], dict):
+                return json.dumps(value)
+            elif not value:
+                return json.dumps([])
         # Remember the first object, but keep scanning for a real array —
         # a wrapper object may appear before the findings array in prose.
         if isinstance(value, dict) and first_object is None:
@@ -259,27 +258,7 @@ class OllamaTimeoutError(RuntimeError):
 
 @lru_cache(maxsize=32)
 def _condense_system_prompt(system_prompt: str) -> str:
-    """Strip the system prompt down to rule IDs + titles only for Ollama.
-
-    The full system prompt includes long rule descriptions, check_hints, and a
-    verbose severity rubric — often 3-5 KB of text that Ollama must process
-    before even reaching the source code.  For local models the scanner_hint
-    in the user turn already provides the key context, so we only need the
-    rule ID/title list to anchor citation IDs.
-
-    Keeps:
-      • The role/constraints header (concise instruction about what to do)
-      • The active regulation metadata block
-      • A compact rule index: one line per rule — "[ID]  Title  (severity)"
-      • The OUTPUT FORMAT block verbatim (critical for JSON schema)
-
-    Strips:
-      • Full rule descriptions
-      • check_hints bullet lists
-      • The verbose SEVERITY RUBRIC (examples and SLO text)
-    """
-    # Extract just the [ID]  Title  (default severity: X) lines —
-    # these are already present in the full prompt produced by build_system_prompt.
+    """Strip the system prompt down to rule IDs + titles only for Ollama."""
     rule_lines = re.findall(
         r'^\s+\[(\S+)\]\s+(.+?)\s+\(default severity: (\w+)\)',
         system_prompt,
@@ -292,14 +271,19 @@ def _condense_system_prompt(system_prompt: str) -> str:
         for rid, title, sev in rule_lines
     )
 
-    # Locate the OUTPUT FORMAT block — keep it verbatim
-    output_fmt_marker = "OUTPUT FORMAT"
-    output_fmt_start = system_prompt.find(output_fmt_marker)
-    output_format_block = (
-        system_prompt[output_fmt_start:].strip()
-        if output_fmt_start != -1
-        else ""
-    )
+    # Locate the CONFIDENCE CALIBRATION GUIDANCE or OUTPUT FORMAT block
+    calib_marker = "CONFIDENCE CALIBRATION GUIDANCE"
+    calib_start = system_prompt.find(calib_marker)
+    if calib_start != -1:
+        output_format_block = system_prompt[calib_start:].strip()
+    else:
+        output_fmt_marker = "OUTPUT FORMAT"
+        output_fmt_start = system_prompt.find(output_fmt_marker)
+        output_format_block = (
+            system_prompt[output_fmt_start:].strip()
+            if output_fmt_start != -1
+            else ""
+        )
 
     # Locate the regulation metadata block
     reg_marker = "ACTIVE REGULATION:"
@@ -332,18 +316,7 @@ _OLLAMA_JSON_PREAMBLE = (
 
 
 def _call_ollama(system_prompt: str, user_turn: str) -> str:
-    """POST to the Ollama /api/generate endpoint and return cleaned JSON text.
-
-    Combines system_prompt and user_turn into a single "prompt" field.
-    Sets stream=false for a single JSON response object.
-
-    Returns:
-        Cleaned string ready for json.loads() — fences stripped, array extracted.
-
-    Raises:
-        RuntimeError — on HTTP/connection error, missing response field, or
-                       when no valid JSON array can be extracted after cleaning.
-    """
+    """POST to the Ollama /api/generate endpoint and return cleaned JSON text."""
     base_url = _ollama_base_url()
     model = _ollama_model()
     condensed_system = _condense_system_prompt(system_prompt)
@@ -356,6 +329,8 @@ def _call_ollama(system_prompt: str, user_turn: str) -> str:
         full_prompt[:800],
     )
 
+    num_predict = int(os.getenv("OLLAMA_NUM_PREDICT", "1024"))
+
     try:
         resp = httpx.post(
             f"{base_url}/api/generate",
@@ -365,7 +340,7 @@ def _call_ollama(system_prompt: str, user_turn: str) -> str:
                 "stream": False,
                 "options": {
                     "temperature": 0.1,
-                    "num_predict": 400,
+                    "num_predict": num_predict,
                 },
             },
             timeout=180.0,
@@ -506,7 +481,23 @@ def _parse_findings(
             continue
         # Inject file_path if the model omitted it
         item.setdefault("file", file_path)
-        item.setdefault("confidence", 1.0)
+        raw_conf = item.get("confidence")
+        if raw_conf is None:
+            item["confidence"] = None
+            item["parse_failure"] = True
+        else:
+            try:
+                c_val = float(raw_conf)
+                if 0.0 < c_val <= 1.0:
+                    item["confidence"] = c_val
+                    item["parse_failure"] = False
+                else:
+                    item["confidence"] = None
+                    item["parse_failure"] = True
+            except (ValueError, TypeError):
+                item["confidence"] = None
+                item["parse_failure"] = True
+
         try:
             findings.append(ComplianceFinding(**item))
         except (ValidationError, TypeError):
