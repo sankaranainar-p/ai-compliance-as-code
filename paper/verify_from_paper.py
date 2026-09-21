@@ -165,10 +165,10 @@ def verify_recount(repo_root: Path) -> bool:
 
 
 def verify_invariants(repo_root: Path) -> bool:
-    """Step 2: Verify all 22 manuscript invariants across paper LaTeX files."""
+    """Step 2: Verify all 25 manuscript invariants across paper LaTeX files."""
     print()
     print("=" * 70)
-    print("STEP 2: Manuscript Invariant Verification (22 Checks)")
+    print("STEP 2: Manuscript Invariant Verification (25 Checks)")
     print("=" * 70)
 
     # Ingest serialized paired dataset to dynamically compute invariant targets
@@ -197,6 +197,7 @@ def verify_invariants(repo_root: Path) -> bool:
     emse_tex = (repo_root / "paper" / "main_emse.tex").read_text(encoding="utf-8")
 
     all_prose = intro_tex + disc_tex + conc_tex
+    all_manuscript = main_tex + intro_tex + eval_tex + disc_tex + threats_tex + conc_tex + t3_tex
 
     dynamic_subset_verified = (
         f"{n_subset} instances satisfying the subset condition" in disc_tex and
@@ -208,6 +209,31 @@ def verify_invariants(repo_root: Path) -> bool:
         f"routes to symbolic on exactly the {n_fl_empty} instances where" in intro_tex and
         f"spans {n_subset} instances" in intro_tex
     )
+
+    # Ingest routes.jsonl to verify the single cheaper instance
+    routes_file = repo_root / "results" / "arbitration" / "routes.jsonl"
+    cheaper_routes = []
+    if routes_file.is_file():
+        with open(routes_file, "r", encoding="utf-8") as f:
+            for line in f:
+                line_str = line.strip()
+                if line_str:
+                    r = json.loads(line_str)
+                    if r.get("policy4_cost", 0.0) < r.get("policy1_cost", 0.0):
+                        cheaper_routes.append(r)
+
+    cheaper_route_valid = False
+    if len(cheaper_routes) == 1:
+        cr = cheaper_routes[0]
+        fs = set(cr.get("static_predicted", []))
+        fl = set(cr.get("llm_predicted", []))
+        gt = set(cr.get("ground_truth", []))
+        avoided_articles = (fs - fl) - gt
+        cheaper_route_valid = (
+            cr.get("action") == "neural" and
+            len(avoided_articles) > 0 and
+            32 in (fs - fl)
+        )
 
     checks = [
         ("Policy 2 renamed in Section 4", "Policy 2 (Cost-Optimal Oracle Selector)" in eval_tex),
@@ -235,6 +261,18 @@ def verify_invariants(repo_root: Path) -> bool:
         ("Senior Member, IEEE removed from main.tex", "Senior~Member,~IEEE" not in main_tex),
         ("Senior Member, IEEE removed from main_emse.tex", "Senior~Member,~IEEE" not in emse_tex),
         ("EMSE template file created", "sn-jnl" in emse_tex),
+        (
+            "Cheaper route in routes.jsonl has action 'neural' and avoids static FP in F_S minus F_L",
+            cheaper_route_valid,
+        ),
+        (
+            "Zero occurrences of 'routing to symbolic avoids' or 'avoiding a single neural false positive'",
+            "routing to symbolic avoids" not in all_manuscript and "avoiding a single neural false positive" not in all_manuscript,
+        ),
+        (
+            "Behaviourally equivalent rule stated in Section 5.2",
+            "behaviourally equivalent to the deterministic rule" in disc_tex,
+        ),
     ]
 
     all_passed = True
@@ -286,7 +324,7 @@ def main() -> None:
     print("VERIFICATION SUMMARY")
     print("=" * 70)
     print(f"1. Recount & Bypass Math Verification : {'PASSED' if s1 else 'FAILED'}")
-    print(f"2. 22 Manuscript Invariants           : {'PASSED' if s2 else 'FAILED'}")
+    print(f"2. 25 Manuscript Invariants           : {'PASSED' if s2 else 'FAILED'}")
     print(f"3. 302-Item Pytest Suite               : {'PASSED' if s3 else 'FAILED'}")
     print("=" * 70)
 

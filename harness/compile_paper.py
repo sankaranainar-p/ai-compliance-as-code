@@ -222,34 +222,31 @@ class ManuscriptCompiler:
         return errors, metadata
 
     def _extract_page_count(self) -> int:
-        """Extract page count using macOS mdls or binary regex parsing."""
-        # 1. macOS mdls query
-        if shutil.which("mdls"):
+        """Extract page count using pypdf, falling back to pdfinfo."""
+        # 1. Preferred: pypdf (PdfReader(path).pages)
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(str(self.output_pdf))
+            return len(reader.pages)
+        except Exception:
+            pass
+
+        # 2. Fallback: pdfinfo
+        if shutil.which("pdfinfo"):
             try:
                 res = subprocess.run(
-                    ["mdls", "-name", "kMDItemNumberOfPages", "-raw", str(self.output_pdf)],
+                    ["pdfinfo", str(self.output_pdf)],
                     capture_output=True,
                     text=True,
                     check=False,
                 )
-                output = res.stdout.strip()
-                if output.isdigit():
-                    return int(output)
+                for line in res.stdout.splitlines():
+                    if line.startswith("Pages:"):
+                        parts = line.split(":", 1)
+                        if len(parts) == 2 and parts[1].strip().isdigit():
+                            return int(parts[1].strip())
             except Exception:
                 pass
-
-        # 2. Parse binary for /Count in /Pages dictionary
-        try:
-            data = self.output_pdf.read_bytes()
-            m = re.search(rb"/Type\s*/Pages.*?/Count\s+(\d+)", data, re.DOTALL)
-            if m:
-                return int(m.group(1))
-            # Fallback counting /Page objects
-            page_objs = re.findall(rb"/Type\s*/Page\b", data)
-            if page_objs:
-                return len(page_objs)
-        except Exception:
-            pass
 
         return -1
 

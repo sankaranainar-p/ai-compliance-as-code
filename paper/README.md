@@ -108,7 +108,7 @@ Whenever $F_L(x) = \emptyset$, the union simplifies to $F_S(x) \cup \emptyset = 
 **Accounting Fallacy Hazard:**
 If a pipeline credits routing to $S$ on these instances with bypassing neural token cost $c_L = 0.01$, it would spuriously claim $\approx 0.28\%$ compute savings at $p < 10^{-80}$. However, because Policy 4 computes conditional risk $R(L \mid x)$ directly from the LLM's candidate findings $F_L(x)$ and verbalized confidence $\hat{p}_L(x)$, the neural model was necessarily invoked on every instance prior to routing. When $c_L = 0.01$ is charged on every instance where routing reads neural outputs:
 - Token savings are **zero** on all 881 instances ($c_L$ is charged across all instances).
-- The sole cost difference is on **1 instance** where routing to $S$ avoids an LLM false positive ($c_{FP} = 0.10$).
+- The sole cost difference is on **1 instance** where routing to neural avoids a static false positive (Article 32) carried by Policy 1's union ($c_{FP} = 0.10$).
 - **Total instances Policy 4 is cheaper than Policy 1:** $\mathbf{1 \text{ instance}}$ (cost difference $0.10 / 881 \approx 0.000114$).
 - **Total instances tied with Policy 1:** $881 - 1 = \mathbf{880 \text{ instances}}$.
 - **Wilcoxon signed-rank test:** $W = 1.0, p = 1.0000$ (non-significant).

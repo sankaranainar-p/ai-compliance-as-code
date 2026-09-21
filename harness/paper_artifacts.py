@@ -223,7 +223,7 @@ def generate_table3_latex(
                 f"Policy 4 cheaper on {es['p4_cheaper']}, costlier on {es['p4_costlier']}, tied on {es['ties']} of {es['n']} instances "
                 f"(paired win fraction {es['paired_win_fraction']:+.4f} counting ties as zero; matched-pairs rank-biserial $r={es['rank_biserial_paired']:.2f}$ excluding ties~\\cite{{kerby2014simple}}). "
                 f"Unpaired Cliff's $\\delta={es['cliffs_delta']:+.5f}$ (marginal distributions), Cohen's $d={es['cohens_d']:.5f}$. "
-                f"When routing reads neural output, $c_L=0.01$ is charged on all instances ($0$ save $c_L$); the sole saving is $0.10$ on 1 instance (single avoided false positive).}}}} \\\\"
+                f"When routing reads neural output, $c_L=0.01$ is charged on all instances ($0$ save $c_L$); the sole saving is $0.10$ on 1 instance (routing to neural avoids a static false positive carried by the union).}}}} \\\\"
             )
 
     lines.extend([
