@@ -8,7 +8,7 @@ authors:
     email: sankar.paramasivan@mastercard.com
     affiliation: Mastercard
 repository-code: "https://github.com/sankaranainar-p/ai-compliance-as-code"
-license: MIT
+license: Apache-2.0
 preferred-citation:
   type: conference-paper
   title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"

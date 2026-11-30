@@ -4,7 +4,7 @@
   "description": "Real-time GDPR, PCI-DSS, and MiCA compliance analysis powered by a local LLM engine.",
   "publisher": "sankar",
   "version": "0.0.1",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "vscode": "^1.74.0"
   },
