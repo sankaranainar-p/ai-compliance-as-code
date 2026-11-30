@@ -118,5 +118,5 @@ If a pipeline credits routing to $S$ on these instances with bypassing neural to
 
 ## 5. Submission Documents
 
-- **[`main.tex`](file:///Users/Sankar/ai-research-development/ai-agentic-works/ai-compliance-as-code/paper/main.tex):** Compiled using tectonic into `main.pdf` (21 pages). Formatted in IEEEtran style with clean author block.
-- **[`main_emse.tex`](file:///Users/Sankar/ai-research-development/ai-agentic-works/ai-compliance-as-code/paper/main_emse.tex):** Formatted for *Empirical Software Engineering* (EMSE) using Springer Nature's `sn-jnl.cls` template (`\documentclass[default,sn-basic,Numbered]{sn-jnl}`).
+- **[`main.tex`](main.tex):** Compiled using tectonic into `main.pdf` (21 pages). Formatted in IEEEtran style with clean author block.
+- **[`main_emse.tex`](main_emse.tex):** Formatted for *Empirical Software Engineering* (EMSE) using Springer Nature's `sn-jnl.cls` template (`\documentclass[default,sn-basic,Numbered]{sn-jnl}`).

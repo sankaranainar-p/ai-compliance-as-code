@@ -34,6 +34,8 @@ checkpoint.jsonl
 
 # LaTeX build files
 *.aux
+*.bbl
+*.blg
 *.out
 *.log
 *.synctex.gz
