@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark package, please cite the ICDLAI 2026 paper below."
+title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
+type: software
+authors:
+  - family-names: Paramasivan
+    given-names: Sankaranainar
+    email: sankar.paramasivan@mastercard.com
+    affiliation: Mastercard
+repository-code: "https://github.com/sankaranainar-p/ai-compliance-as-code"
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
+  authors:
+    - family-names: Paramasivan
+      given-names: Sankaranainar
+      affiliation: Mastercard
+  collection-title: "Proceedings of the International Conference on Deep Learning and Artificial Intelligence (ICDLAI 2026)"
+  year: 2026
+  # doi: TODO
