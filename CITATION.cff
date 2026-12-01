@@ -8,6 +8,7 @@ authors:
     email: sankar.paramasivan@mastercard.com
     affiliation: Mastercard
 repository-code: "https://github.com/sankaranainar-p/ai-compliance-as-code"
+doi: 10.5281/zenodo.24727093
 license: Apache-2.0
 preferred-citation:
   type: article

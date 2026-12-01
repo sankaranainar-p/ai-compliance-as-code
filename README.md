@@ -1,5 +1,7 @@
 # AI Compliance-as-Code
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727093.svg)](https://doi.org/10.5281/zenodo.24727093)
+
 ## Purpose
 
 Hybrid symbolic-neural pipelines are widely proposed to combine the deterministic precision of static code analyzers with the semantic breadth of Large Language Models (LLMs) for automated regulatory compliance detection. This repository investigates when selective arbitration between a symbolic analyzer and an LLM can—and cannot—improve compliance detection accuracy or compute efficiency.
@@ -71,7 +73,7 @@ If you use this codebase, benchmark results, or findings in your work, please ci
   author  = {Paramasivan, Sankaranainar},
   journal = {Empirical Software Engineering (Manuscript in preparation)},
   year    = {2026},
-  doi     = {TODO},
+  doi     = {10.5281/zenodo.24727093},
   url     = {https://github.com/sankaranainar-p/ai-compliance-as-code}
 }
 ```
