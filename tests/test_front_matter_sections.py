@@ -92,9 +92,8 @@ class TestFrontMatterSections:
         assert "0.28\\%" in content or "0.28%" in content or "2.0526" in content
         assert "5 \\times 3" in content
 
-        # C3
+        # C3 (Audit Record & Decoupled Verifier — specified, not validated)
         assert "C3:" in content or "Contribution C3" in content
-        assert "C4:" in content or "Contribution C4" in content
         assert "25.0\\%" in content and "10/40" in content
         assert "\\Delta_{\\text{rec}} = +32.5" not in content
         assert "W3C PROV-DM" in content

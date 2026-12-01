@@ -68,7 +68,9 @@ class TestManuscriptAssembly:
 
         # Metadata
         assert (
-            "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
+            "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"
+            in content
+            or "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
             in content
             or "When Arbitration Cannot Help: Disagreement Sparsity as a Necessary Condition for Hybrid Symbolic-Neural Regulatory Compliance Detection"
             in content
@@ -171,6 +173,17 @@ class TestManuscriptAssembly:
         comp_name, comp_path = compiler.detect_compiler()
         if comp_name is None or comp_path is None:
             pytest.skip("No TeX compiler (tectonic/latexmk/pdflatex) available in this environment")
+
+        # For TeXLive-based compilers (latexmk/pdflatex), verify IEEEtran.cls via kpsewhich before compiling
+        if comp_name in ("latexmk", "pdflatex"):
+            import shutil
+            import subprocess
+
+            kpsewhich = shutil.which("kpsewhich")
+            if kpsewhich:
+                probe = subprocess.run([kpsewhich, "IEEEtran.cls"], capture_output=True, text=True)
+                if probe.returncode != 0 or not probe.stdout.strip():
+                    pytest.skip("IEEEtran.cls not installed in local TeXLive distribution")
 
         val_errors, metadata = compiler.validate_pdf_output()
         assert val_errors == [], f"PDF validation failed: {val_errors}"

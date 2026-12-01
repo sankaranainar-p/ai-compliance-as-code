@@ -1,7 +1,7 @@
 # Manuscript Directory & Replication Guide
 
 This directory (`paper/`) contains the LaTeX source files, compiled PDFs, and empirical publication artifacts for the paper:
-> **"When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"**
+> **"When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"**
 
 ---
 
