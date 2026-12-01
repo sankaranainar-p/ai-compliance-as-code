@@ -9,7 +9,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [1.0.0] - 2026-11-30
 
-ICDLAI 2026 camera-ready replication package and benchmark release.
+Initial replication package and benchmark release.
 
 ### Added
 - `README.md`, `LICENSE` (Apache-2.0), `CITATION.cff`, `CONTRIBUTING.md`, and GitHub Actions CI workflow (`.github/workflows/`).

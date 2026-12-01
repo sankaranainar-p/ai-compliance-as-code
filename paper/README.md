@@ -116,9 +116,9 @@ If a pipeline credits routing to $S$ on these instances with bypassing neural to
 
 ---
 
-## 5. Submission Documents & Publication Lineage
+## 5. Submission Documents
 
 This directory maintains two manuscript entrypoints sharing the same modular sections (`sections/01_introduction.tex` through `sections/07_conclusion.tex`), centralized benchmark macros (`macros.tex`), bibliography (`references.bib`), and generated tables/figures (`artifacts/`):
 
-- **ICDLAI 2026 Conference Paper — [`main.tex`](main.tex):** Master IEEEtran manuscript (`\documentclass[10pt,journal,compsoc]{IEEEtran}`) compiled via Tectonic into `main.pdf` (21 pages). Accepted at the *International Conference on Deep Learning and Artificial Intelligence (ICDLAI 2026)*.
-- **EMSE Journal Extension — [`main_emse.tex`](main_emse.tex):** Journal submission wrapper formatted for *Empirical Software Engineering* (EMSE) using Springer Nature's `sn-jnl.cls` template (`\documentclass[default,sn-basic,Numbered]{sn-jnl}`), extending the ICDLAI 2026 artifact for archival journal review.
+- **IEEEtran Working Manuscript — [`main.tex`](main.tex):** Master IEEEtran manuscript (`\documentclass[10pt,journal,compsoc]{IEEEtran}`) compiled via Tectonic into `main.pdf` (21 pages).
+- **EMSE Journal Manuscript — [`main_emse.tex`](main_emse.tex):** Journal submission wrapper formatted for *Empirical Software Engineering* (EMSE) using Springer Nature's `sn-jnl.cls` template (`\documentclass[default,sn-basic,Numbered]{sn-jnl}`).

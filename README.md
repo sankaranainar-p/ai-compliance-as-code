@@ -1,12 +1,5 @@
 # AI Compliance-as-Code
 
-**Replication package and benchmark harness for the accepted ICDLAI 2026 paper:**
-
-> **When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection**
-> Sankaranainar Paramasivan — *ICDLAI 2026* (Accepted)
-
----
-
 ## Purpose
 
 Hybrid symbolic-neural pipelines are widely proposed to combine the deterministic precision of static code analyzers with the semantic breadth of Large Language Models (LLMs) for automated regulatory compliance detection. This repository investigates when selective arbitration between a symbolic analyzer and an LLM can—and cannot—improve compliance detection accuracy or compute efficiency.
@@ -35,7 +28,7 @@ Evaluating paired symbolic AST and neural LLM predictions across **881 clean ins
 | `prompts/` | System and user prompt templates for LLM compliance detection and confidence elicitation. |
 | `data/` | Serialized GDPR Task 2 benchmark snippets (`gdpr_task2.jsonl`). |
 | `results/` | Serialized paired predictions (`gdpr_aligned_paired.json`), nested-CV routes (`arbitration/routes.jsonl`), and empirical metrics for all experiments. |
-| `paper/` | LaTeX manuscript sources (`main.tex` for ICDLAI 2026, `main_emse.tex` for the EMSE journal extension, `sections/`, `artifacts/`, `references.bib`), compiled `main.pdf`, and self-contained verification runner (`paper/verify_from_paper.py`). See [paper/README.md](paper/README.md) for manuscript details. |
+| `paper/` | LaTeX manuscript sources (`main.tex` in IEEEtran format, `main_emse.tex` formatted for *Empirical Software Engineering*, `sections/`, `artifacts/`, `references.bib`), compiled `main.pdf`, and self-contained verification runner (`paper/verify_from_paper.py`). See [paper/README.md](paper/README.md) for manuscript details. |
 | `tests/` | Regression, metric soundness, calibration, reconstruction, and manuscript invariant test suite (302 test items). |
 
 ### Auxiliary Prototypes
@@ -70,16 +63,16 @@ The empirical limits established in this repository—specifically **complementa
 
 ## Citation
 
-If you use this codebase, benchmark results, or findings in your work, please cite the ICDLAI 2026 paper:
+If you use this codebase, benchmark results, or findings in your work, please cite the accompanying manuscript:
 
 ```bibtex
-@inproceedings{paramasivan2026arbitration,
-  title     = {When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection},
-  author    = {Paramasivan, Sankaranainar},
-  booktitle = {Proceedings of the International Conference on Deep Learning and Artificial Intelligence (ICDLAI 2026)},
-  year      = {2026},
-  doi       = {TODO},
-  url       = {https://github.com/sankaranainar-p/ai-compliance-as-code}
+@article{paramasivan2026arbitration,
+  title   = {When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection},
+  author  = {Paramasivan, Sankaranainar},
+  journal = {Empirical Software Engineering (Manuscript in preparation)},
+  year    = {2026},
+  doi     = {TODO},
+  url     = {https://github.com/sankaranainar-p/ai-compliance-as-code}
 }
 ```
 
@@ -89,4 +82,4 @@ See also [CITATION.cff](CITATION.cff).
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+This project is released under the [Apache License 2.0](LICENSE).
