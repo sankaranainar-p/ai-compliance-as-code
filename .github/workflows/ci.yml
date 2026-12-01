@@ -22,7 +22,10 @@ jobs:
           cache-dependency-path: requirements-lock.txt
 
       - name: Install Tectonic LaTeX engine
-        uses: taiki-e/install-action@tectonic
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
+          sudo mv tectonic /usr/local/bin/tectonic
+          tectonic --version
 
       - name: Install pinned dependencies
         run: |
