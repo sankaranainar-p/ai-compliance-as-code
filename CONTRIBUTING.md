@@ -7,22 +7,19 @@ Contributions, bug reports, and replication feedback are welcome.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt
-pip install numpy scipy scikit-learn matplotlib networkx
+make install
 ```
 
 ## Running Verification
 
-Before opening a pull request, please verify that all tests and manuscript checks pass:
+Before opening a pull request, please verify that all tests, manuscript invariants, and LaTeX checks pass:
 
 ```bash
-pytest
-python3 -m harness.validate_paper
-python3 paper/verify_from_paper.py
+make verify
 ```
 
 ## Guidelines
 
 - Keep changes focused and include unit tests for new behavior or bug fixes.
 - Do not commit API keys, `.env` files, or machine-specific absolute paths.
-- If modifying benchmark metrics or tables, regenerate artifacts via `harness/` and ensure `paper/verify_from_paper.py` reports zero errors.
+- If modifying benchmark metrics or tables, regenerate artifacts via `harness/` and ensure `make verify` reports zero errors.
