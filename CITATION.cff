@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or benchmark package, please cite the accompanying journal manuscript below."
-title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
+title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"
 type: software
 authors:
   - family-names: Paramasivan
@@ -12,7 +12,7 @@ doi: 10.5281/zenodo.24727093
 license: Apache-2.0
 preferred-citation:
   type: article
-  title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection"
+  title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"
   authors:
     - family-names: Paramasivan
       given-names: Sankaranainar
