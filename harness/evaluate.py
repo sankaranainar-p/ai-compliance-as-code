@@ -27,6 +27,7 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
 
@@ -357,12 +358,16 @@ def evaluate_task2_instance(
     findings = detector.analyze(code, file_path=file_path)
 
     predicted_articles: List[int] = []
+    finding_confidences: List[float] = []
     for f in findings:
         art = mapper.rule_to_article(f.rule_id)
         if art is not None and art not in predicted_articles:
             predicted_articles.append(art)
+        if getattr(f, "confidence", None) is not None:
+            finding_confidences.append(float(f.confidence))
 
     predicted_articles.sort()
+    inst_confidence: Optional[float] = max(finding_confidences) if finding_confidences else None
 
     return {
         "app_name": record.app_name,
@@ -371,6 +376,8 @@ def evaluate_task2_instance(
         "code_snippet_path": record.code_snippet_path,
         "ground_truth": sorted(gt_articles),
         "predicted": predicted_articles,
+        "confidence": inst_confidence,
+        "finding_confidences": finding_confidences,
     }
 
 
@@ -485,11 +492,27 @@ def run_evaluation(
         task2_metrics = compute_multilabel_metrics(predictions, ground_truths)
         metrics_dict = task2_metrics.to_dict()
 
-    # Add unmapped labels report
+    # Add unmapped labels report and run provenance metadata
+    llm_det = getattr(detector, "llm_detector", None)
+    run_provider = (
+        getattr(llm_det, "provider", None)
+        or (os.environ.get("LLM_PROVIDER") if detector_name in ("llm", "both") else "static")
+    )
+    run_model = (
+        getattr(llm_det, "model", None)
+        or (os.environ.get("LLM_MODEL") or os.environ.get("OLLAMA_MODEL") if detector_name in ("llm", "both") else "tree-sitter-ast")
+    )
+    run_temperature = getattr(llm_det, "temperature", 0.0 if detector_name in ("llm", "both") else None)
+
     metrics_dict["unmapped_summary"] = mapper.get_unmapped_summary()
     metrics_dict["evaluation_config"] = {
         "task": task,
         "detector": detector_name,
+        "provider": run_provider,
+        "model": run_model,
+        "temperature": run_temperature,
+        "prompt_version": getattr(llm_det, "prompt_version", "v1") if detector_name in ("llm", "both") else None,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "benchmark_dir": str(benchmark_dir),
         "output_dir": str(output_dir),
         "limit": limit,

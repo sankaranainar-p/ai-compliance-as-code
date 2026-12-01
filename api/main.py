@@ -330,19 +330,25 @@ def _call_ollama(system_prompt: str, user_turn: str) -> str:
     )
 
     num_predict = int(os.getenv("OLLAMA_NUM_PREDICT", "1024"))
+    temperature = float(os.getenv("OLLAMA_TEMPERATURE", "0.0"))
+    think_enabled = os.getenv("OLLAMA_THINK", "false").lower() == "true"
+
+    payload: dict[str, Any] = {
+        "model": model,
+        "prompt": full_prompt,
+        "stream": False,
+        "options": {
+            "temperature": temperature,
+            "num_predict": num_predict,
+        },
+    }
+    if not think_enabled and "qwen3" in model.lower():
+        payload["think"] = False
 
     try:
         resp = httpx.post(
             f"{base_url}/api/generate",
-            json={
-                "model": model,
-                "prompt": full_prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0.1,
-                    "num_predict": num_predict,
-                },
-            },
+            json=payload,
             timeout=180.0,
         )
         resp.raise_for_status()

@@ -8,9 +8,9 @@ version = "1.0.0"
 description = "Replication package and benchmark harness for 'When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Hybrid Symbolic-Neural Regulatory Compliance Detection'."
 readme = "README.md"
 license = { text = "Apache-2.0" }
-requires-python = ">=3.9"
+requires-python = ">=3.10,<3.13"
 authors = [
-    { name = "Sankaranainar Paramasivan", email = "sankar.paramasivan@mastercard.com" },
+    { name = "Sankaranainar Paramasivan", email = "p.sankarnainar@gmail.com" },
 ]
 keywords = [
     "regulatory-compliance",

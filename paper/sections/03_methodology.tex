@@ -92,7 +92,7 @@ This policy reflects conventional hybrid heuristics that execute both detectors 
 \end{equation}
 Policy 1 always incurs the cumulative execution cost $c_S + c_L$ for every evaluated artifact, making it computationally inefficient across large codebases.
 
-\paragraph{Policy 2: Cost-Optimal Oracle Selector (Clairvoyant Oracle)}
+\paragraph{Policy 2: Cost-Optimal Selector (Clairvoyant Baseline)}
 Policy 2 evaluates the theoretical limit of automated single-detector selection without deferral. For each instance $x$, the oracle selects whichever single automated detector minimizes realized regulatory loss:
 \begin{equation}
 \pi_{\text{oracle}}(x) = \arg\min_{a \in \{S, L\}} \ell(y_a(x), y^*(x))

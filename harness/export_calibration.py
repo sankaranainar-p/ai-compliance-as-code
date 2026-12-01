@@ -71,6 +71,7 @@ def extract_confidences_and_labels(
     records: Sequence[Dict[str, Any]],
     default_confidence: float = 0.85,
     eval_level: str = "exact_match",
+    allow_imputation: bool = False,
 ) -> Tuple[List[float], List[int]]:
     """Extract (confidence, binary_label) pairs from ingested records.
 
@@ -78,14 +79,27 @@ def extract_confidences_and_labels(
       1. Explicit 'confidence' and 'label'/'correct' fields.
       2. Finding lists carrying 'confidence'.
       3. Task 2 snippet predictions with 'ground_truth' and 'predicted'.
+
+    Raises ValueError if any record is missing a numeric confidence unless
+    ``allow_imputation=True`` is explicitly passed.
     """
     confidences: List[float] = []
     labels: List[int] = []
 
-    for r in records:
+    for idx, r in enumerate(records):
         # Case 1: Direct confidence & label
-        if "confidence" in r and ("label" in r or "correct" in r or "y" in r):
-            conf = float(r["confidence"])
+        if "label" in r or "correct" in r or "y" in r:
+            raw_conf = r.get("confidence")
+            if raw_conf is None:
+                if not allow_imputation:
+                    raise ValueError(
+                        f"Record {idx} is missing a numeric 'confidence' value. "
+                        "Refusing to silently impute confidence; rerun with confidence "
+                        "elicitation or pass allow_imputation=True explicitly."
+                    )
+                conf = default_confidence
+            else:
+                conf = float(raw_conf)
             label_raw = r.get("label", r.get("correct", r.get("y", 0)))
             label = 1 if label_raw in (1, True, "1") else 0
             confidences.append(conf)
@@ -95,9 +109,18 @@ def extract_confidences_and_labels(
         # Case 2: Findings list with confidences
         findings = r.get("findings")
         if isinstance(findings, list) and len(findings) > 0:
-            for f in findings:
+            for f_idx, f in enumerate(findings):
                 if isinstance(f, dict):
-                    conf = float(f.get("confidence", default_confidence))
+                    raw_conf = f.get("confidence")
+                    if raw_conf is None:
+                        if not allow_imputation:
+                            raise ValueError(
+                                f"Record {idx} finding {f_idx} is missing a numeric 'confidence' value. "
+                                "Refusing to silently impute confidence; pass allow_imputation=True explicitly."
+                            )
+                        conf = default_confidence
+                    else:
+                        conf = float(raw_conf)
                     is_hit = 1 if f.get("hit", f.get("correct", True)) else 0
                     confidences.append(conf)
                     labels.append(is_hit)
@@ -115,15 +138,18 @@ def extract_confidences_and_labels(
             # Overlap / hit level
             label = 1 if (gt_set & pred_set) or (not gt_set and not pred_set) else 0
 
-        # Elicit confidence
-        if "confidence" in r:
-            conf = float(r["confidence"])
-        elif pred:
-            # Non-empty prediction: default confidence
-            conf = default_confidence
+        # Elicit confidence (fail loudly unless imputation is explicitly enabled)
+        raw_conf = r.get("confidence", r.get("llm_confidence"))
+        if raw_conf is not None:
+            conf = float(raw_conf)
+        elif allow_imputation:
+            conf = default_confidence if pred else 0.50
         else:
-            # Abstention or no violation predicted
-            conf = 0.50
+            raise ValueError(
+                f"Record {idx} is missing a numeric 'confidence' value (got None). "
+                "Refusing to silently impute 0.50/0.85; rerun with verbalized confidence "
+                "elicitation or pass allow_imputation=True explicitly."
+            )
 
         confidences.append(conf)
         labels.append(label)
@@ -138,6 +164,7 @@ def export_calibration(
     strategy: str = "quantile",
     default_confidence: float = 0.85,
     eval_level: str = "exact_match",
+    allow_imputation: bool = False,
 ) -> CalibrationReport:
     """Run calibration evaluation and export results to output_dir."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -149,6 +176,7 @@ def export_calibration(
         records,
         default_confidence=default_confidence,
         eval_level=eval_level,
+        allow_imputation=allow_imputation,
     )
 
     report = compute_calibration_analysis(
@@ -229,6 +257,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         default="exact_match",
         help="Ground truth evaluation criterion: 'exact_match' or 'overlap'.",
     )
+    parser.add_argument(
+        "--allow-imputation",
+        action="store_true",
+        default=False,
+        help="Explicitly allow fallback imputation when records lack numeric confidence (disabled by default).",
+    )
 
     args = parser.parse_args(argv)
     results_path = Path(args.results)
@@ -242,6 +276,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             strategy=args.strategy,
             default_confidence=args.default_confidence,
             eval_level=args.eval_level,
+            allow_imputation=args.allow_imputation,
         )
         return 0
     except Exception as exc:

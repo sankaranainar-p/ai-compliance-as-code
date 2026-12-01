@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Paramasivan
     given-names: Sankaranainar
-    email: sankar.paramasivan@mastercard.com
-    affiliation: Mastercard
+    email: p.sankarnainar@gmail.com
+    affiliation: Independent Researcher
 repository-code: "https://github.com/sankaranainar-p/ai-compliance-as-code"
 doi: 10.5281/zenodo.24727093
 license: Apache-2.0
@@ -16,7 +16,7 @@ preferred-citation:
   authors:
     - family-names: Paramasivan
       given-names: Sankaranainar
-      affiliation: Mastercard
+      affiliation: Independent Researcher
   journal: "Empirical Software Engineering (Manuscript in preparation)"
   year: 2026
   # doi: TODO
