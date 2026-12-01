@@ -471,3 +471,24 @@ class TestEndToEndExecution:
         assert "Four-Cell Contingency Table" in summary_md
         assert "Predictive Modeling on Disagreement" in summary_md
         assert "Odds Ratio" in summary_md
+
+    def test_label_level_complementarity_real_paired_dataset(self) -> None:
+        from harness.complementarity import compute_label_level_complementarity
+
+        paired_path = Path("results/gdpr_aligned_paired.json")
+        if not paired_path.is_file():
+            pytest.skip("Serialized paired benchmark dataset not present")
+        raw = json.loads(paired_path.read_text(encoding="utf-8"))
+        records = raw if isinstance(raw, list) else raw.get("records", [])
+
+        summary = compute_label_level_complementarity(records)
+        assert summary["n_clean"] == 881
+        ph = summary["partial_hit"]
+        assert ph["static_hits"] == 81
+        assert ph["llm_hits"] == 139
+        assert ph["c_both"] == 12
+        assert ph["c_s_only"] == 69
+        assert ph["c_l_only"] == 127
+        assert ph["complementary_count"] == 196
+        assert ph["complementary_rate"] == pytest.approx(196 / 881, abs=1e-4)
+        assert summary["multilabel_metrics"]["union"]["micro_recall"] >= summary["multilabel_metrics"]["llm"]["micro_recall"]

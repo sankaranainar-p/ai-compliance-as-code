@@ -156,7 +156,7 @@ class TestLaTeXTableGenerators:
         assert "McNemar $p$" in tex
 
         assert "Policy 1 (Baseline Fixed Merge)" in tex
-        assert "Policy 2 (Cost-Optimal Oracle Selector)" in tex
+        assert "Policy 2 (Cost-Optimal Selector)" in tex
         assert "Exact-Match DCS Oracle" in tex
         assert "Policy 3 (Heuristic Scoring Router)" in tex
         assert "Policy 4 (Cost-Sensitive Reject)" in tex

@@ -357,3 +357,32 @@ class TestExportCalibration:
         table = report.format_ascii_table()
         assert "| Bin | Count | Mean Conf | Empirical Acc | ±95% MoE |" in table
         assert "+-----+-------+-----------+---------------+----------+" in table
+
+    def test_export_calibration_fails_loudly_on_missing_confidence(self, tmp_path: Path):
+        """Missing or null confidence must raise ValueError instead of silently imputing."""
+        sample_file = tmp_path / "missing_conf.jsonl"
+        items = [
+            {"predicted": [32], "ground_truth": [32], "confidence": None},
+            {"predicted": [], "ground_truth": [6]},
+        ]
+        sample_file.write_text("\n".join(json.dumps(x) for x in items) + "\n", encoding="utf-8")
+
+        with pytest.raises(ValueError, match="Refusing to silently impute"):
+            export_calibration(results_path=sample_file, output_dir=tmp_path / "out")
+
+    def test_export_calibration_explicit_imputation_opt_in(self, tmp_path: Path):
+        """Passing allow_imputation=True explicitly opts into fallback confidence."""
+        sample_file = tmp_path / "missing_conf.jsonl"
+        items = [
+            {"predicted": [32], "ground_truth": [32]},
+            {"predicted": [], "ground_truth": [6]},
+        ] * 5
+        sample_file.write_text("\n".join(json.dumps(x) for x in items) + "\n", encoding="utf-8")
+
+        report = export_calibration(
+            results_path=sample_file,
+            output_dir=tmp_path / "out",
+            num_bins=2,
+            allow_imputation=True,
+        )
+        assert report.num_samples == 10

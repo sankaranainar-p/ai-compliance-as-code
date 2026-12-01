@@ -236,9 +236,9 @@ def verify_invariants(repo_root: Path) -> bool:
         )
 
     checks = [
-        ("Policy 2 renamed in Section 4", "Policy 2 (Cost-Optimal Oracle Selector)" in eval_tex),
-        ("Policy 2 renamed in Section 5", "Cost-Optimal Oracle Selector" in disc_tex),
-        ("Policy 2 renamed in Table 3", "Policy 2 (Cost-Optimal Oracle Selector)" in t3_tex),
+        ("Policy 2 renamed in Section 4", "Policy 2 (Cost-Optimal Selector)" in eval_tex),
+        ("Policy 2 renamed in Section 5", "Cost-Optimal Selector" in disc_tex),
+        ("Policy 2 renamed in Table 3", "Policy 2 (Cost-Optimal Selector)" in t3_tex),
         ("Exact-Match DCS Oracle row in Table 3", "Exact-Match DCS Oracle & 2.16\\%" in t3_tex),
         ("Rewrite: exact-match DCS oracle exceeds union", "2.16\\%" in disc_tex and "strictly exceeds the 1.36\\%" in disc_tex),
         ("Rewrite: Policy 2 trails union because of different loss", "trails Policy~1" in disc_tex and "optimizes a fundamentally different loss function" in disc_tex),

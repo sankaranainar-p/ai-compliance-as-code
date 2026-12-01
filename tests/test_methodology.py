@@ -36,7 +36,7 @@ def test_methodology_structural_coverage():
 
     # Key Policies
     assert "Policy 1: Fixed Confidence Merge" in content
-    assert "Policy 2: Cost-Optimal Oracle Selector" in content or "Policy 2: Clairvoyant Oracle" in content
+    assert "Policy 2: Cost-Optimal Selector" in content or "Policy 2: Cost-Optimal Oracle Selector" in content or "Policy 2: Clairvoyant Oracle" in content
     assert "Policy 3: Heuristic Scoring Router" in content or "Policy 3: Learned Feature Router" in content
     assert "Policy 4: Cost-Sensitive Reject Router" in content
 

@@ -152,7 +152,7 @@ def generate_table3_latex(
             disp_name = "Policy 1 (Baseline Fixed Merge)"
             mcnemar = "---"
         elif "Policy 2" in name:
-            disp_name = "Policy 2 (Cost-Optimal Oracle Selector)"
+            disp_name = "Policy 2 (Cost-Optimal Selector)"
             mcnemar = "---"
         elif "Policy 3" in name:
             disp_name = "Policy 3 (Heuristic Scoring Router)"

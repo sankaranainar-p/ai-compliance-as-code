@@ -1117,6 +1117,117 @@ class ComplementarityEngine:
         return json_path, summary_path
 
 
+def compute_label_level_complementarity(
+    records: Sequence[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Compute partial-hit (>=1 correct article) complementarity and multi-label F1.
+
+    Complements exact-match complementarity by evaluating whether detectors hit at
+    least one ground-truth article per instance and computing Micro-F1 / Macro-F1
+    for Static (S), Neural (L), and Union (S u L).
+    """
+    clean = [r for r in records if not r.get("parse_failure")]
+    n = len(clean)
+    if n == 0:
+        raise ValueError("No clean paired records available for label-level complementarity.")
+
+    c_both = c_s_only = c_l_only = c_neither = 0
+    all_articles: set[int] = set()
+    tp_s: Dict[int, int] = {}
+    fp_s: Dict[int, int] = {}
+    fn_s: Dict[int, int] = {}
+    tp_l: Dict[int, int] = {}
+    fp_l: Dict[int, int] = {}
+    fn_l: Dict[int, int] = {}
+    tp_u: Dict[int, int] = {}
+    fp_u: Dict[int, int] = {}
+    fn_u: Dict[int, int] = {}
+
+    for r in clean:
+        gt = set(int(a) for a in r.get("ground_truth", []))
+        fs = set(int(a) for a in r.get("static_predicted", []))
+        fl = set(int(a) for a in r.get("llm_predicted", []))
+        fu = fs | fl
+
+        s_hit = bool(gt & fs)
+        l_hit = bool(gt & fl)
+        if s_hit and l_hit:
+            c_both += 1
+        elif s_hit:
+            c_s_only += 1
+        elif l_hit:
+            c_l_only += 1
+        else:
+            c_neither += 1
+
+        for art in gt | fs | fl:
+            all_articles.add(art)
+            for pred_set, tp_d, fp_d, fn_d in (
+                (fs, tp_s, fp_s, fn_s),
+                (fl, tp_l, fp_l, fn_l),
+                (fu, tp_u, fp_u, fn_u),
+            ):
+                in_gt = art in gt
+                in_pr = art in pred_set
+                if in_gt and in_pr:
+                    tp_d[art] = tp_d.get(art, 0) + 1
+                elif in_pr and not in_gt:
+                    fp_d[art] = fp_d.get(art, 0) + 1
+                elif in_gt and not in_pr:
+                    fn_d[art] = fn_d.get(art, 0) + 1
+
+    def _f1_summary(tp_d: Dict[int, int], fp_d: Dict[int, int], fn_d: Dict[int, int]) -> Dict[str, float]:
+        tot_tp = sum(tp_d.values())
+        tot_fp = sum(fp_d.values())
+        tot_fn = sum(fn_d.values())
+        micro_p = tot_tp / (tot_tp + tot_fp) if (tot_tp + tot_fp) > 0 else 0.0
+        micro_r = tot_tp / (tot_tp + tot_fn) if (tot_tp + tot_fn) > 0 else 0.0
+        micro_f1 = (2 * micro_p * micro_r / (micro_p + micro_r)) if (micro_p + micro_r) > 0 else 0.0
+
+        f1s: List[float] = []
+        for art in sorted(all_articles):
+            tp = tp_d.get(art, 0)
+            fp = fp_d.get(art, 0)
+            fn = fn_d.get(art, 0)
+            if tp + fn == 0:
+                continue  # macro average over articles present in ground truth
+            p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+            r = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+            f1s.append((2 * p * r / (p + r)) if (p + r) > 0 else 0.0)
+        macro_f1 = sum(f1s) / len(f1s) if f1s else 0.0
+        return {
+            "micro_precision": round(micro_p, 4),
+            "micro_recall": round(micro_r, 4),
+            "micro_f1": round(micro_f1, 4),
+            "macro_f1": round(macro_f1, 4),
+        }
+
+    s_hits = c_both + c_s_only
+    l_hits = c_both + c_l_only
+    comp = c_s_only + c_l_only
+
+    return {
+        "n_clean": n,
+        "partial_hit": {
+            "c_both": c_both,
+            "c_s_only": c_s_only,
+            "c_l_only": c_l_only,
+            "c_neither": c_neither,
+            "static_hits": s_hits,
+            "llm_hits": l_hits,
+            "static_hit_rate": round(s_hits / n, 4),
+            "llm_hit_rate": round(l_hits / n, 4),
+            "complementary_count": comp,
+            "complementary_rate": round(comp / n, 4),
+        },
+        "multilabel_metrics": {
+            "static": _f1_summary(tp_s, fp_s, fn_s),
+            "llm": _f1_summary(tp_l, fp_l, fn_l),
+            "union": _f1_summary(tp_u, fp_u, fn_u),
+        },
+    }
+
+
 def run_complementarity_analysis(
     static_results: Union[str, Path],
     llm_results: Union[str, Path],
