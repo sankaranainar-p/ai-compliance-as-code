@@ -22,6 +22,8 @@ Evaluating paired symbolic AST and neural LLM predictions across **881 clean ins
 
 ## Repository Contents
 
+### Core Replication Artifacts
+
 | Path | Description |
 | :--- | :--- |
 | `arbitration/` | Arbitration policies (cost-sensitive router, fixed-confidence router, Dynamic Classifier Selection oracle, base strategy interfaces). |
@@ -30,12 +32,17 @@ Evaluating paired symbolic AST and neural LLM predictions across **881 clean ins
 | `rules/` | Declarative compliance rule sets (`gdpr.json`, `mica.json`, `pci_dss.json`). |
 | `audit/` | W3C PROV receipt generation, audit sink, and leak-controlled verdict reconstruction. |
 | `harness/` | Reproducible benchmark runners (`align_predictions.py`, `complementarity.py`, `arbitration_bench.py`, `export_calibration.py`, `reconstruction_bench.py`, `mica_transfer_bench.py`) and manuscript artifact/validation scripts. |
-| `api/` | FastAPI service and fallback orchestration layer. |
 | `prompts/` | System and user prompt templates for LLM compliance detection and confidence elicitation. |
 | `data/` | Serialized GDPR Task 2 benchmark snippets (`gdpr_task2.jsonl`). |
 | `results/` | Serialized paired predictions (`gdpr_aligned_paired.json`), nested-CV routes (`arbitration/routes.jsonl`), and empirical metrics for all experiments. |
-| `paper/` | LaTeX manuscript sources (`main.tex`, `main_emse.tex`, `sections/`, `artifacts/`, `references.bib`), compiled `main.pdf`, and self-contained verification runner (`paper/verify_from_paper.py`). See [paper/README.md](paper/README.md) for manuscript details. |
+| `paper/` | LaTeX manuscript sources (`main.tex` for ICDLAI 2026, `main_emse.tex` for the EMSE journal extension, `sections/`, `artifacts/`, `references.bib`), compiled `main.pdf`, and self-contained verification runner (`paper/verify_from_paper.py`). See [paper/README.md](paper/README.md) for manuscript details. |
 | `tests/` | Regression, metric soundness, calibration, reconstruction, and manuscript invariant test suite (302 test items). |
+
+### Auxiliary Prototypes
+
+| Path | Description |
+| :--- | :--- |
+| `api/` | FastAPI service and fallback orchestration prototype for interactive compliance scanning. |
 | `extension/` | VS Code extension prototype for in-editor compliance checks. |
 
 ---
@@ -43,19 +50,21 @@ Evaluating paired symbolic AST and neural LLM predictions across **881 clean ins
 ## Quickstart & Verification
 
 ```bash
-# Install dependencies
-pip install -r requirements-dev.txt
-pip install numpy scipy scikit-learn matplotlib networkx
+# Install the pinned environment in one command
+make install
 
-# Run the full test suite (302 test items)
-pytest
+# Run the full verification gate (302 pytest items, 25 manuscript invariants, and LaTeX validation)
+make verify
 
-# Run the paper recount, 25 manuscript invariants, and pytest suite
-python3 paper/verify_from_paper.py
-
-# Validate LaTeX cross-references, citations, and artifact bindings
-python3 -m harness.validate_paper
+# Or run the pytest suite alone
+make test
 ```
+
+---
+
+## Related Work
+
+The empirical limits established in this repository—specifically **complementarity sparsity** (only 2.16% oracle headroom) and **verbalized confidence calibration collapse** ($\text{RES}/\text{UNC} = 0.020$)—demonstrate that post-hoc probabilistic routing over LLM outputs cannot reliably bound compliance risk or save inference compute. Those findings directly motivated the purely deterministic runtime invariant engine in [agent-invariant-eval](https://github.com/sankaranainar-p/agent-invariant-eval), which replaces confidence-gated neural arbitration with formal, deterministic runtime policy checks.
 
 ---
 
@@ -80,4 +89,4 @@ See also [CITATION.cff](CITATION.cff).
 
 ## License
 
-This project is released under the [Apache License 2.0](LICENSE).
+This project is released under the [MIT License](LICENSE).

@@ -1,0 +1,28 @@
+# Pinned dependency lockfile verified against the full 302-test suite and
+# 25 manuscript invariant checks. Install via: make install
+anthropic==0.89.0
+anyio==4.12.1
+certifi==2026.2.25
+click==8.1.8
+distro==1.9.0
+fastapi==0.111.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.27.0
+idna==3.11
+jiter==0.13.0
+matplotlib==3.9.4
+networkx==3.2.1
+numpy==2.0.2
+pydantic==2.13.4
+pypdf==6.14.2
+pytest==8.4.2
+python-dotenv==1.0.1
+scikit-learn==1.6.1
+scipy==1.13.1
+sniffio==1.3.1
+starlette==0.37.2
+tree-sitter==0.23.2
+tree-sitter-java==0.23.5
+tree-sitter-kotlin==1.1.0
+uvicorn==0.29.0
