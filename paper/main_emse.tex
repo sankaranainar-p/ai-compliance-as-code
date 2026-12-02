@@ -1,7 +1,7 @@
 % ---------------------------------------------------------------------------
 % Empirical Software Engineering (EMSE) - Springer Nature Manuscript
 % ---------------------------------------------------------------------------
-\documentclass[default,sn-basic,Numbered]{sn-jnl}
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
 
 \usepackage{graphicx}
 \usepackage{multirow}
@@ -20,6 +20,9 @@
 \usepackage{url}
 \usepackage{eurosym}
 \usepackage{cleveref}
+
+% Compatibility shim for IEEEproof environment used in shared sections
+\newenvironment{IEEEproof}{\begin{proof}}{\end{proof}}
 
 % Centralized Macros
 \input{macros.tex}

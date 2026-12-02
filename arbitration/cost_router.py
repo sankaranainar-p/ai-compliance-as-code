@@ -248,6 +248,7 @@ class CostSensitiveRejectRouter(ArbitrationStrategy):
         tau: Optional[float] = None,
         weights: Optional[Dict[str, float]] = None,
         audit_sink: Optional[AuditSink] = None,
+        allow_imputation: bool = False,
     ) -> None:
         self.c_fn = float(c_fn)
         self.c_fp = float(c_fp)
@@ -257,6 +258,7 @@ class CostSensitiveRejectRouter(ArbitrationStrategy):
         self.epsilon_h = float(epsilon_h)
         # tau optionally overrides c_h during threshold grid-search
         self.tau = float(tau) if tau is not None else None
+        self.allow_imputation = bool(allow_imputation)
 
         self.weights = dict(weights) if weights is not None else dict(DEFAULT_ROUTER_WEIGHTS)
         self.audit_sink: AuditSink = audit_sink if audit_sink is not None else NullAuditSink()
@@ -285,12 +287,12 @@ class CostSensitiveRejectRouter(ArbitrationStrategy):
         avg_error_loss = (self.c_fn + self.c_fp) / 2.0
         risk_h = effective_ch + (self.epsilon_h * avg_error_loss)
 
-        # Extract continuous finding confidences
-        def _extract_conf(findings: Sequence[Any], default_conf: float) -> float:
+        # Extract continuous finding confidences (fail loudly unless imputation is explicitly enabled)
+        def _extract_conf(findings: Sequence[Any], default_conf: float, source_label: str) -> float:
             if not findings:
                 return 0.0
             vals: List[float] = []
-            for f in findings:
+            for idx, f in enumerate(findings):
                 if isinstance(f, dict):
                     c = f.get("confidence")
                 else:
@@ -298,25 +300,37 @@ class CostSensitiveRejectRouter(ArbitrationStrategy):
                 if c is not None:
                     try:
                         vals.append(max(0.0, min(1.0, float(c))))
-                    except (ValueError, TypeError):
+                    except (ValueError, TypeError) as exc:
+                        if not self.allow_imputation:
+                            raise ValueError(
+                                f"Invalid non-numeric 'confidence' ({c!r}) on {source_label} finding {idx}. "
+                                "Refusing to silently impute fixed default confidence; "
+                                "pass allow_imputation=True explicitly."
+                            ) from exc
                         vals.append(default_conf)
                 else:
+                    if not self.allow_imputation:
+                        raise ValueError(
+                            f"Missing 'confidence' on {source_label} finding {idx}. "
+                            "Refusing to silently impute fixed default confidence; "
+                            "rerun with confidence elicitation or pass allow_imputation=True explicitly."
+                        )
                     vals.append(default_conf)
             return float(sum(vals) / len(vals)) if vals else default_conf
 
-        # Calibrate posterior breach probabilities
+        # Apply fixed default confidence caps when explicit posterior overrides are not supplied
         if p_hat_s is None:
             if static_findings:
-                raw_s = _extract_conf(static_findings, 0.60)
-                # Symbolic rules exhibit calibrated empirical precision bounded at 0.85
+                raw_s = _extract_conf(static_findings, 0.60, "static")
+                # Fixed default static confidence cap (0.85; fallback default 0.60 if missing)
                 p_hat_s = min(raw_s, 0.85)
             else:
                 p_hat_s = 0.0
 
         if p_hat_l is None:
             if llm_findings:
-                raw_l = _extract_conf(llm_findings, 1.0)
-                # Verbalized LLM confidence exhibits overconfidence; calibrated empirical ceiling is 0.88
+                raw_l = _extract_conf(llm_findings, 1.0, "neural")
+                # Fixed default LLM confidence ceiling (0.88 when non-empty; 0.0 when empty)
                 p_hat_l = min(raw_l * 0.88, 0.88)
             else:
                 p_hat_l = 0.0

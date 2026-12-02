@@ -154,7 +154,7 @@ class TestOracleDominance:
         eps_h = 0.02
 
         router = CostSensitiveRejectRouter(
-            c_fn=c_fn, c_fp=c_fp, c_h=c_h, c_l=c_l, c_s=c_s, epsilon_h=eps_h
+            c_fn=c_fn, c_fp=c_fp, c_h=c_h, c_l=c_l, c_s=c_s, epsilon_h=eps_h, allow_imputation=True
         )
 
         oracle_total_loss = 0.0
@@ -306,6 +306,25 @@ class TestRoutingStrategies:
         assert decision.action == "abstain"
         assert decision.status == "deferred_to_human"
         assert decision.prov_receipt is not None
+
+    def test_cost_router_fails_loudly_on_missing_confidence(self) -> None:
+        """CostSensitiveRejectRouter must raise ValueError by default when finding confidence is missing."""
+        router = CostSensitiveRejectRouter()
+        with pytest.raises(ValueError, match="Refusing to silently impute"):
+            router.compute_risks(
+                static_findings=[{"rule_id": "32"}],  # type: ignore
+                llm_findings=[{"rule_id": "32", "confidence": None}],  # type: ignore
+            )
+
+    def test_cost_router_explicit_imputation_opt_in(self) -> None:
+        """Passing allow_imputation=True explicitly reproduces fixed defaults (static=0.60, llm=0.88)."""
+        router = CostSensitiveRejectRouter(c_fp=0.1, c_s=0.0, c_l=0.01, allow_imputation=True)
+        rs, rl, _, _ = router.compute_risks(
+            static_findings=[{"rule_id": "32"}],  # type: ignore
+            llm_findings=[{"rule_id": "32"}],  # type: ignore
+        )
+        assert rs == pytest.approx(0.1 * (1.0 - 0.60) + 0.0, abs=1e-9)
+        assert rl == pytest.approx(0.1 * (1.0 - 0.88) + 0.01, abs=1e-9)
 
 
 # ===========================================================================

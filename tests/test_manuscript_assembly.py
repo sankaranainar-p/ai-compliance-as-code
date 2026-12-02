@@ -168,6 +168,12 @@ class TestManuscriptAssembly:
             header = f.read(8)
         assert header.startswith(b"%PDF-"), f"Invalid PDF header magic bytes: {header}"
 
+        emse_pdf = _PROJECT_ROOT / "paper" / "main_emse.pdf"
+        assert emse_pdf.is_file(), f"Compiled EMSE PDF not found: {emse_pdf}"
+        assert emse_pdf.stat().st_size > 50000, f"EMSE PDF unexpectedly small: {emse_pdf.stat().st_size}"
+        with open(emse_pdf, "rb") as f:
+            assert f.read(8).startswith(b"%PDF-")
+
     def test_compile_paper_harness(self) -> None:
         """Verify harness.compile_paper inputs verification, compiler detection, and validation."""
         from harness.compile_paper import ManuscriptCompiler, main as compile_paper_main
