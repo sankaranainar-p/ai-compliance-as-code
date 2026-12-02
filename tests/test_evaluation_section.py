@@ -49,51 +49,51 @@ class TestEvaluationSection:
         assert errors == [], f"LaTeX syntax validation failed on {_EVALUATION_TEX.name}: {errors}"
 
     def test_evaluation_structural_subsections(self) -> None:
-        """Section 4 must contain Experimental Setup and all Research Questions (RQ1–RQ4)."""
+        """Section 4 must contain Experimental Setup and all Research Questions (RQ1–RQ3)."""
         content = _EVALUATION_TEX.read_text(encoding="utf-8")
 
         required_subsections = [
             r"\subsection{Experimental Setup and Benchmark Datasets}",
             r"\subsection{RQ1: Detector Complementarity and Disagreement Analysis}",
             r"\subsection{RQ2: Cost-Sensitive Arbitration Performance}",
-            r"\subsection{RQ3: Detector Calibration and Risk-Coverage Analysis}",
-            r"\subsection{RQ4: Audit Sufficiency and Verdict Reconstructability}",
+            r"\subsection{RQ3: Audit Sufficiency and Verdict Reconstructability}",
         ]
 
         for sub in required_subsections:
             assert sub in content, f"Missing required subsection: {sub}"
 
-        # RQ5 (MiCA transfer) must be completely excised
+        # Removed RQs must stay absent
+        assert "RQ4" not in content, "RQ4 found in Section 4 (must be renumbered to RQ3)"
         assert "RQ5" not in content, "RQ5 found in Section 4 (must be excised)"
         assert "MiCA" not in content, "MiCA found in Section 4 (must be excised)"
 
     def test_evaluation_artifact_bindings(self) -> None:
-        """Required GDPR publication tables and all four figures must be bound in the LaTeX document."""
+        """Required GDPR publication tables and active figures must be bound in the LaTeX document."""
         content = _EVALUATION_TEX.read_text(encoding="utf-8")
 
-        # Tables bindings (GDPR evaluation tables 1, 2_granularity, 3, 4, 5)
+        # Tables bindings (GDPR evaluation tables 1, 2_granularity, 3, 5)
         required_tables = [
             "artifacts/table1_complementarity.tex",
             "artifacts/table2_granularity.tex",
             "artifacts/table3_policy_comparison.tex",
-            "artifacts/table4_calibration_decomposition.tex",
             "artifacts/table5_reconstructability_ablation.tex",
         ]
         for tbl in required_tables:
             assert f"\\input{{{tbl}}}" in content, f"Missing table binding for {tbl}"
 
-        # Table 6 (MiCA transfer) must not be bound in Section 4
+        # Removed tables must not be bound in Section 4
+        assert "table4_calibration_decomposition.tex" not in content
         assert "table6_mica_transfer.tex" not in content, "MiCA table bound in Section 4 (must be excised)"
 
-        # Figures 1–4 bindings
+        # Active figures bindings (Figures 3 and 4)
         required_figures = [
-            "artifacts/figures/figure1_reliability_diagram.pdf",
-            "artifacts/figures/figure2_risk_coverage.pdf",
             "artifacts/figures/figure3_pareto_frontier.pdf",
             "artifacts/figures/figure4_prov_dag.pdf",
         ]
         for fig in required_figures:
             assert f"\\includegraphics" in content and fig in content, f"Missing figure binding for {fig}"
+        assert "figure1_reliability_diagram.pdf" not in content
+        assert "figure2_risk_coverage.pdf" not in content
 
     def test_evaluation_no_internal_source_paths(self) -> None:
         """Prose must not reference internal source code file paths, modules, or line numbers."""
@@ -164,30 +164,16 @@ class TestEvaluationSection:
         assert "0.28\\%" in content or "0.28%" in content
         assert "72.4%" not in content and "72.4\\%" not in content
 
-    def test_evaluation_reconciliation_rq3(self) -> None:
-        """Reconcile RQ3 calibration decomposition with results/calibration/metrics.json."""
+    def test_evaluation_calibration_limitation_note(self) -> None:
+        """Section 4 must document the missing-confidence limitation without quoting fallback ECE/MCE."""
         content = _EVALUATION_TEX.read_text(encoding="utf-8")
+        assert r"\paragraph{Calibration Limitation}" in content
+        assert "not evaluated in this study" in content
+        assert "0.6451" not in content
+        assert "0.8386" not in content
 
-        calib_json = _RESULTS_DIR / "calibration" / "metrics.json"
-        assert calib_json.is_file(), f"Missing {calib_json}"
-        data = json.loads(calib_json.read_text(encoding="utf-8"))
-
-        bs = f"{data['brier_score']:.4f}"
-        rel = f"{data['reliability']:.4f}"
-        res = f"{data['resolution']:.4f}"
-        unc = f"{data['uncertainty']:.4f}"
-        ece = f"{data['ece']:.4f}"
-        mce = f"{data['mce']:.4f}"
-
-        assert bs in content, f"Brier score {bs} missing from Section 4"
-        assert rel in content, f"Reliability {rel} missing from Section 4"
-        assert res in content, f"Resolution {res} missing from Section 4"
-        assert unc in content, f"Uncertainty {unc} missing from Section 4"
-        assert ece in content, f"ECE {ece} missing from Section 4"
-        assert mce in content, f"MCE {mce} missing from Section 4"
-
-    def test_evaluation_reconciliation_rq4(self) -> None:
-        """Reconcile RQ4 reconstructability ablation with results/reconstruction/metrics.json."""
+    def test_evaluation_reconciliation_rq3(self) -> None:
+        """Reconcile RQ3 reconstructability ablation with results/reconstruction/metrics.json."""
         content = _EVALUATION_TEX.read_text(encoding="utf-8")
 
         recon_json = _RESULTS_DIR / "reconstruction" / "metrics.json"

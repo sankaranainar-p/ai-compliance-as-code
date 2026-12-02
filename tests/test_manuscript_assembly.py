@@ -44,8 +44,6 @@ class TestManuscriptAssembly:
             r"\newcommand{\CostReductionPct}{0.0055\%}",
             r"\newcommand{\ReconstructabilityDelta}{+32.5\%}",
             r"\newcommand{\ReconstructabilityMcNemarP}{0.000122}",
-            r"\newcommand{\BrierScoreVal}{0.4478}",
-            r"\newcommand{\ECEVal}{0.6451}",
             r"\newcommand{\CostFN}{1.0}",
             r"\newcommand{\CostFP}{0.1}",
             r"\newcommand{\CostH}{0.25}",
@@ -109,12 +107,11 @@ class TestManuscriptAssembly:
         reason="Publication tables pruned until full benchmark completes",
     )
     def test_all_publication_tables_exist(self) -> None:
-        """All 5 active publication tables must exist in paper/artifacts/ and be non-empty."""
+        """All 4 active publication tables must exist in paper/artifacts/ and be non-empty."""
         expected_tables = [
             "table1_complementarity.tex",
             "table2_granularity.tex",
             "table3_policy_comparison.tex",
-            "table4_calibration_decomposition.tex",
             "table5_reconstructability_ablation.tex",
         ]
         for tbl in expected_tables:
@@ -123,10 +120,8 @@ class TestManuscriptAssembly:
             assert tbl_path.stat().st_size > 100, f"Table {tbl_path} is unexpectedly small"
 
     def test_all_publication_figures_exist(self) -> None:
-        """All 4 publication figures must exist in PDF and PNG formats with non-zero size."""
+        """All active publication figures must exist in PDF and PNG formats with non-zero size."""
         expected_figures = [
-            "figure1_reliability_diagram",
-            "figure2_risk_coverage",
             "figure3_pareto_frontier",
             "figure4_prov_dag",
         ]
@@ -137,6 +132,17 @@ class TestManuscriptAssembly:
             assert pdf_path.stat().st_size > 1000, f"Figure {pdf_path} is empty or corrupted"
             assert png_path.is_file(), f"Missing PNG figure: {png_path}"
             assert png_path.stat().st_size > 1000, f"Figure {png_path} is empty or corrupted"
+
+    def test_no_imputed_calibration_claims_in_paper_tex(self) -> None:
+        """Regression guard: no .tex file under paper/ may report fallback-imputed calibration values."""
+        forbidden = ("0.6451", "RES/UNC = 0.020", "ECE =")
+        violations = []
+        for tex_file in sorted((_PROJECT_ROOT / "paper").rglob("*.tex")):
+            text = tex_file.read_text(encoding="utf-8")
+            for needle in forbidden:
+                if needle in text:
+                    violations.append(f"{tex_file.relative_to(_PROJECT_ROOT)}: {needle!r}")
+        assert violations == [], f"Found forbidden fallback-imputed calibration strings: {violations}"
 
     def test_validate_paper_api(self) -> None:
         """ManuscriptValidator API must return zero errors on paper/main.tex."""

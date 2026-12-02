@@ -1,12 +1,11 @@
 \section{Empirical Evaluation}
 \label{sec:evaluation}
 
-This section presents an empirical evaluation of our granularity-conditioned selective arbitration framework across the 887 code instances comprising GDPR-Bench-Android~\cite{ran2025gdprbenchandroid}. Our evaluation investigates four research questions:
+This section presents an empirical evaluation of our granularity-conditioned selective arbitration framework across the 887 code instances comprising GDPR-Bench-Android~\cite{ran2025gdprbenchandroid}. Our evaluation investigates three research questions:
 \begin{itemize}
     \item \textbf{RQ1 (Detector Complementarity and Disagreement Analysis):} Do symbolic AST analyzers and neural Large Language Models exhibit orthogonal failure modes on statutory compliance detection, and how does syntactic granularity condition detector conflict?
     \item \textbf{RQ2 (Cost-Sensitive Arbitration Performance):} How do the four arbitration policies perform under asymmetric regulatory loss ($c_{FN} \gg c_{FP}$), and does granularity-conditioned selective prediction maintain parity while managing selective human deferral?
-    \item \textbf{RQ3 (Detector Calibration and Risk-Coverage Analysis):} Are the continuous confidence scores elicited from neural detectors well-calibrated against statutory compliance ground truth, or do they suffer from systematic overconfidence?
-    \item \textbf{RQ4 (Audit Sufficiency and Verdict Reconstructability):} Can a decoupled verifier reconstruct compliance verdicts strictly from an anonymized W3C PROV-DM audit record under leak-controlled evaluation, and what is the minimal sufficient record schema $R^*$?
+    \item \textbf{RQ3 (Audit Sufficiency and Verdict Reconstructability):} Can a decoupled verifier reconstruct compliance verdicts strictly from an anonymized W3C PROV-DM audit record under leak-controlled evaluation, and what is the minimal sufficient record schema $R^*$?
 \end{itemize}
 
 \subsection{Experimental Setup and Benchmark Datasets}
@@ -69,7 +68,7 @@ Table~\ref{tab:policy_benchmark} compares the out-of-fold performance of the fou
     \item \textbf{Policy 1 (Baseline Fixed Merge):} Achieves an exact-match accuracy of 1.36\% (95\% Wilson CI [0.8\%, 2.4\%]), positive-class Macro-$F_1$ of 0.0321, and a mean operational cost of 2.0584 $\pm$ 1.44. Because Policy 1 forms the union of both detectors' candidate findings ($\mathcal{F}_S \cup \mathcal{F}_L$), it can achieve exact matches on multi-label instances where each detector identifies disjoint subsets of statutory violations, but unconditionally incurs dual invocation costs ($c_S + c_L$) and accumulates false positives.
     \item \textbf{Policy 2 (Cost-Optimal Selector):} Operating under the strictly binary single-detector action space $\mathcal{A}_{\text{oracle}} \in \{S, L\}$ with 0.0\% abstention, this policy clairvoyantly selects whichever single automated detector minimizes instance-level statutory loss using test-time ground truth $Y(x)$~\cite{kuncheva2004combining}. Routing 80.9\% of instances to symbolic detection and 19.1\% to neural detection, it achieves the lowest automated operational cost (1.9667 $\pm$ 1.45, a 4.45\% cost reduction over Policy 1 and lower than Policy 4's 2.0582). Policy 2 is evaluated as an idealized theoretical ceiling with no execution charge (charging $c_L = 0.01$ only on its 19.1\% neural-routed instances; an operational selector requiring neural loss would incur $c_L$ across all instances, raising cost to 1.9748). Crucially, Policy 2 cannot be deployed in practice because ground-truth compliance annotations are unavailable at inference time. In contrast, Policy 4 operates autonomously without ground-truth access, routing instances strictly via observable syntactic features and elicited confidence scores under out-of-fold cross-validation. Notably, Policy 2 achieves lower exact-match accuracy (0.79\%) and Macro-$F_1$ (0.0203) than Policy 1. This occurs because Policy 2 optimizes operational regulatory loss ($c_{FN}=1.0, c_{FP}=0.1$) across multi-label articles rather than 0/1 exact-match loss; by contrast, an exact-match DCS oracle that directly optimizes 0/1 correctness achieves 2.16\% (19/881), which exceeds Policy 1's 1.36\% (Table~\ref{tab:policy_benchmark}). Consequently, Policy 2 represents an oracle theoretical lower bound on operational cost for single-detector selection, rather than an upper bound on Policy 1's detection coverage.
     \item \textbf{Policy 3 (Heuristic Scoring Router):} Evaluated using the pre-specified structural feature weights (as in-fold MLE is unidentifiable on the 19 disagreement instances), Policy~3 achieves an exact-match accuracy of 0.68\% (95\% Wilson CI [0.3\%, 1.5\%]), Macro-$F_1$ of 0.0254, and mean operational cost of 2.1044 $\pm$ 1.44, routing 54.5\% of instances to symbolic and 45.5\% to neural analysis (McNemar $p = 0.0312$ vs. Policy 1). Without an identifiable predictive signal on the sparse disagreement set, the heuristic feature router degrades performance relative to the baseline.
-    \item \textbf{Policy 4 (Cost-Sensitive Reject Router):} Operates over the full tri-choice action space $\mathcal{A} = \{S, L, H\}$. Under $5 \times 3$ Nested CV, Policy 4 achieves exact-match accuracy of 1.36\% (95\% Wilson CI [0.8\%, 2.4\%]), Macro-$F_1$ of 0.0320, and a mean operational cost of 2.0582 $\pm$ 1.44 vs. 2.0584 for Policy 1---an unobservable cost difference of 0.0055\% (absolute delta $0.10 / 881 \approx 0.000114$; Policy~4 is cheaper on exactly 1 of 881 instances by routing to neural and avoiding a static false positive (Article~32) carried by Policy~1's union with $c_{FP} = 0.10$, costlier on 0, and tied on 880 instances: paired win fraction $+0.0011$ counting ties as zero, matched-pairs rank-biserial $r = 1.00$ excluding ties~\cite{kerby2014simple}, unpaired Cliff's $\delta = +0.00006$, Cohen's $d = 0.00008$; Wilcoxon signed-rank test $W = 1.0, p = 1.0000$; McNemar $p = 1.0000$), maintaining parity while routing 56.0\% to symbolic and 44.0\% to neural analysis. This highlights a critical methodological hazard: naive accounting that credits $c_L = 0.01$ when $F_L(x) \subseteq F_S(x)$ would report an apparent $\approx 0.28\%$ cost reduction with extreme nominal significance ($p < 10^{-80}$ under a tie-corrected asymptotic normal approximation with Pratt tie handling). However, that accounting is invalid: because Policy~4 inspects the neural detector's candidate findings and verbalized confidence to compute conditional risk $R(L \mid x)$, the neural model is executed prior to the routing decision. When $c_L$ is charged on every instance where routing evaluates neural outputs, Policy~4 achieves no compute savings ($\Delta\mathcal{R}_{\text{exec}} = 0.0$).
+    \item \textbf{Policy 4 (Cost-Sensitive Reject Router):} Operates over the full tri-choice action space $\mathcal{A} = \{S, L, H\}$. Under $5 \times 3$ Nested CV, Policy 4 achieves exact-match accuracy of 1.36\% (95\% Wilson CI [0.8\%, 2.4\%]), Macro-$F_1$ of 0.0320, and a mean operational cost of 2.0582 $\pm$ 1.44 vs. 2.0584 for Policy 1---an unobservable cost difference of 0.0055\% (absolute delta $0.10 / 881 \approx 0.000114$; Policy~4 is cheaper on exactly 1 of 881 instances by routing to neural and avoiding a static false positive (Article~32) carried by Policy~1's union with $c_{FP} = 0.10$, costlier on 0, and tied on 880 instances: paired win fraction $+0.0011$ counting ties as zero, matched-pairs rank-biserial $r = 1.00$ excluding ties~\cite{kerby2014simple}, unpaired Cliff's $\delta = +0.00006$, Cohen's $d = 0.00008$; Wilcoxon signed-rank test $W = 1.0, p = 1.0000$; McNemar $p = 1.0000$), maintaining parity while routing 56.0\% to symbolic and 44.0\% to neural analysis. Because Policy~4's confidence input in this run was the two-point fallback ($0.85$ for non-empty predictions, $0.50$ for empty predictions), its routing reduces to the deterministic rule ``use $F_L$ if non-empty, else $F_S$.'' This highlights a critical methodological hazard: naive accounting that credits $c_L = 0.01$ when $F_L(x) \subseteq F_S(x)$ would report an apparent $\approx 0.28\%$ cost reduction with extreme nominal significance ($p < 10^{-80}$ under a tie-corrected asymptotic normal approximation with Pratt tie handling). However, that accounting is invalid: because Policy~4 inspects the neural detector's candidate findings and confidence input to compute conditional risk $R(L \mid x)$, the neural model is executed prior to the routing decision. When $c_L$ is charged on every instance where routing evaluates neural outputs, Policy~4 achieves no compute savings ($\Delta\mathcal{R}_{\text{exec}} = 0.0$).
 \end{itemize}
 
 \begin{figure}[t]
@@ -79,51 +78,17 @@ Table~\ref{tab:policy_benchmark} compares the out-of-fold performance of the fou
 \label{fig:pareto_frontier}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{artifacts/figures/figure2_risk_coverage.pdf}
-\caption{Empirical risk-coverage tradeoff for Policy 4 across rejection thresholds $\tau \in [0.1, 0.9]$. As coverage decreases, expected conditional risk drops monotonically.}
-\label{fig:risk_coverage}
-\end{figure}
-
 \paragraph{Pareto Frontier and Selective Human Deferral}
 Figure~\ref{fig:pareto_frontier} illustrates the Pareto frontier comparing normalized operational cost against positive-class Macro-$F_1$ across thresholds $\tau \in [0.05, 0.95]$. We distinguish two operational regimes for Policy~4:
 \begin{enumerate}
     \item \textbf{Nested Cross-Validation Autonomous Operating Point ($\tau^* = 0.10$):} In the primary $5 \times 3$ nested cross-validation benchmark (Table~\ref{tab:policy_benchmark}), inner tuning over $\tau \in [0.1, 0.9]$ selects $\tau^* = 0.10$. Under this cost-minimizing threshold, autonomous coverage is 100.0\% (0.0\% abstention), routing 56.0\% to symbolic and 44.0\% to neural detection, achieving Macro-$F_1 = 0.0320$ at mean operational cost $2.0582 \pm 1.44$.
-    \item \textbf{Dense Pareto Sweep with Selective Deferral ($\tau = 0.05$):} When evaluating the extended Pareto frontier sweep $\tau \in [0.05, 0.95]$ (Figure~\ref{fig:risk_coverage}), setting $\tau = 0.05$ actively engages the Chow-type human reject option ($H$). At this selective threshold, Policy~4 defers 44.0\% of instances to human review (56.0\% autonomous coverage). On the retained autonomous subset, Policy~4 achieves Macro-$F_1 = 0.0494$; when combined with simulated human expert resolution of deferred instances ($c_H = 0.25$, assuming human inspection accuracy $1 - \epsilon_H = 0.98$ on the 44.0\% deferred instances rather than measured empirically), the hybrid human-in-the-loop pipeline achieves an effective Macro-$F_1$ of 0.3599 and reduces mean operational cost to 1.1158.
+    \item \textbf{Dense Pareto Sweep with Selective Deferral ($\tau = 0.05$):} When evaluating the extended Pareto frontier sweep $\tau \in [0.05, 0.95]$, setting $\tau = 0.05$ actively engages the Chow-type human reject option ($H$). At this selective threshold, Policy~4 defers 44.0\% of instances to human review (56.0\% autonomous coverage). On the retained autonomous subset, Policy~4 achieves Macro-$F_1 = 0.0494$; when combined with simulated human expert resolution of deferred instances ($c_H = 0.25$, assuming human inspection accuracy $1 - \epsilon_H = 0.98$ on the 44.0\% deferred instances rather than measured empirically), the hybrid human-in-the-loop pipeline achieves an effective Macro-$F_1$ of 0.3599 and reduces mean operational cost to 1.1158.
 \end{enumerate}
 
-\subsection{RQ3: Detector Calibration and Risk-Coverage Analysis}
-\label{sec:evaluation:calibration}
+\paragraph{Calibration Limitation}
+Per-finding LLM confidence scores were not persisted in the legacy checkpoint schema of the initial 881-instance \texttt{llama3.2} run, leaving all clean records with null confidence and causing legacy calibration exports to fall back to a two-point default ($0.85$ for non-empty predictions, $0.50$ for empty predictions). Neural detector calibration is therefore not evaluated in this study. The hardened evaluation harness now fails loudly on missing confidence so that future multi-model runs measure genuine verbalized probabilities rather than imputed constants.
 
-\input{artifacts/table4_calibration_decomposition.tex}
-
-To assess whether verbalized LLM confidence scores can reliably drive decision-theoretic risk routing without distortion, Table~\ref{tab:calibration_decomposition} presents the equal-frequency quantile calibration decomposition ($M=5$ bins, $N=881$) and Murphy's vector Brier score partition~\cite{murphy1973new}.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{artifacts/figures/figure1_reliability_diagram.pdf}
-\caption{Reliability diagram and calibration curve for neural detector confidence scores ($N=881$, $M=5$ quantile bins). Dashed diagonal denotes perfect calibration; shaded bars indicate severe overconfidence in high-confidence bins.}
-\label{fig:reliability_diagram}
-\end{figure}
-
-\paragraph{Severe LLM Overconfidence}
-As shown in Table~\ref{tab:calibration_decomposition} and Figure~\ref{fig:reliability_diagram}, the neural detector exhibits severe uncalibrated overconfidence:
-\begin{itemize}
-    \item Bins 1 and 2 ($n_m = 177$ and $176$, mean confidence $\bar{p}_m = 0.5000$): Empirical accuracy is exactly 0.0000, yielding calibration errors of 0.5000.
-    \item Bin 3 ($n_m = 176$, mean confidence $\bar{p}_m = 0.5716$): Empirical accuracy remains 0.0000, yielding a calibration error of 0.5716.
-    \item Bins 4 and 5 ($n_m = 176$ each, mean confidence $\bar{p}_m = 0.8500$): Empirical accuracies are only 0.0114 and 0.0341, generating calibration errors of 0.8386 and 0.8159.
-\end{itemize}
-The global Expected Calibration Error is 0.6451, and the Maximum Calibration Error reaches 0.8386. \textit{Methodological disclosure:} In the initial 881-instance \texttt{llama3.2} run, per-finding confidence scores were not serialized in the legacy checkpoint schema, so the calibration exporter applied a two-point fallback ($0.85$ for non-empty predictions and $0.50$ for empty predictions), producing the two-level bin means above. Our hardened calibration and multi-model pipeline now fails loudly on missing confidence and persists continuous verbalized confidences directly from each model response.
-
-\paragraph{Murphy Brier Score Partition}
-Murphy's exact decomposition partitions the total Brier score of 0.4478 into its constituent components:
-\begin{equation}
-\text{BS} = \text{REL} - \text{RES} + \text{UNC}
-\end{equation}
-with empirical values: reliability 0.4389, resolution 0.0002 (unrounded 0.000176), and inherent uncertainty 0.0090 (unrounded 0.00900), yielding a sorting resolution ratio $\text{RES}/\text{UNC} = 0.020$ (1.95\% unrounded). Crucially, in this calibration analysis (Table~\ref{tab:calibration_decomposition}), the base rate $\bar{y} = 0.0091$ and uncertainty $\text{UNC} = 0.0090$ represent the empirical exact-match accuracy of the neural model (8 hits out of 881 instances, $n = 8$), capturing exact multi-label statutory article recovery across the benchmark where 100\% of instances contain at least one statutory violation. Over 98.0\% of the total Brier score stems from the reliability penalty (0.4389), while resolution is near-zero (0.0002, $\text{RES}/\text{UNC} = 0.020$), confirming that the model's confidence scores fail to discriminate between correct and incorrect compliance determinations.
-
-\subsection{RQ4: Audit Sufficiency and Verdict Reconstructability}
+\subsection{RQ3: Audit Sufficiency and Verdict Reconstructability}
 \label{sec:evaluation:audit}
 
 \input{artifacts/table5_reconstructability_ablation.tex}

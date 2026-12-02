@@ -128,34 +128,6 @@ H \quad (\text{abstain / defer to human}) & \text{if } \min\left( R(S \mid x), R
 \end{equation}
 When the router defers ($\pi^*(x) = H$), both candidate findings sets $\mathcal{F}_S(x)$ and $\mathcal{F}_L(x)$ are bundled into an audit package for human verification. In parametric sensitivity evaluations, the effective human cost $c_H$ is modulated via threshold $\tau \in [0.1, 0.9]$ to trace the complete empirical risk-coverage Pareto frontier.
 
-\subsection{Confidence Calibration and Continuous Risk Conditioning}
-\label{sec:methodology:calibration}
-
-To evaluate conditional error probabilities $P(Y \neq y_a \mid x)$ dynamically rather than relying on global error rates, Policy 4 incorporates the verbalized confidence $c_L(x) \in [0.0, 1.0]$ elicited from the neural model alongside the symbolic rule confidence $c_S(x) \in [0.0, 1.0]$.
-
-Under decision-theoretic conditional risk grounded in calibrated posterior probability $\hat{p}_a(x)$ of statutory breach:
-\begin{align}
-R(S \mid x) &= c_{FP} \cdot (1 - \hat{p}_S(x)) + c_S \label{eq:calibrated_risk_s} \\
-R(L \mid x) &= c_{FP} \cdot (1 - \hat{p}_L(x)) + c_L \label{eq:calibrated_risk_l}
-\end{align}
-where $\hat{p}_S(x)$ and $\hat{p}_L(x)$ denote the calibrated posterior confidence estimates elicited from the symbolic and neural experts, respectively, coupling operational risk directly to detector confidence without ad-hoc heuristic averaging.
-
-To ensure that elicited confidences reflect empirical probabilities rather than uncalibrated overconfidence, we evaluate detector calibration using Murphy's vector partition of the Brier score~\cite{murphy1973new}:
-\begin{equation}
-\text{BS} = \frac{1}{N} \sum_{i=1}^N (c_i - y_i)^2 = \text{REL} - \text{RES} + \text{UNC}
-\end{equation}
-For $M$ discrete confidence bins with sample counts $n_m$, empirical base rates $\bar{y}_m = \frac{1}{n_m} \sum_{i \in B_m} y_i$, and mean confidences $\bar{p}_m = \frac{1}{n_m} \sum_{i \in B_m} c_i$, the components are defined as:
-\begin{align}
-\text{REL} &= \sum_{m=1}^M \frac{n_m}{N} (\bar{p}_m - \bar{y}_m)^2 \quad (\text{Reliability / Calibration Error}) \\
-\text{RES} &= \sum_{m=1}^M \frac{n_m}{N} (\bar{y}_m - \bar{y})^2 \quad (\text{Resolution / Sorting Power}) \\
-\text{UNC} &= \bar{y}(1 - \bar{y}) \quad (\text{Uncertainty / Inherent Entropy})
-\end{align}
-where $\bar{y} = \frac{1}{N} \sum_{i=1}^N y_i$ is the global base rate. We employ equal-frequency quantile binning ($M=5$) with ordinal rank tie-breaking to avoid empty bins. For each bin $m$, we report empirical accuracy alongside the two-sided Wilson 95\% score margin of error~\cite{murphy1973new}:
-\begin{equation}
-\text{MoE}_{95}(m) = \frac{z_{0.975}}{1 + \frac{z_{0.975}^2}{n_m}} \sqrt{\frac{\bar{y}_m(1 - \bar{y}_m)}{n_m} + \frac{z_{0.975}^2}{4 n_m^2}}
-\end{equation}
-where $z_{0.975} \approx 1.95996$.
-
 \subsection{Cryptographic Provenance and Audit Sufficiency}
 \label{sec:methodology:audit}
 
