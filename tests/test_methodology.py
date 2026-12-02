@@ -31,7 +31,6 @@ def test_methodology_structural_coverage():
     assert "\\subsection{Contrast with Unidirectional SAST Alert Triage}" in content
     assert "\\subsection{Granularity-Conditioned Feature Representation}" in content
     assert "\\subsection{Arbitration Policies and Selective Prediction}" in content
-    assert "\\subsection{Confidence Calibration and Continuous Risk Conditioning}" in content
     assert "\\subsection{Cryptographic Provenance and Audit Sufficiency}" in content
 
     # Key Policies

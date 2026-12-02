@@ -319,7 +319,7 @@ def generate_table5_latex(
 
     caption_text = (
         r"\caption{Audit sufficiency and verdict reconstructability: backward minimality "
-        r"ablation on the redacted audit record $R$ (Contribution C4). "
+        r"ablation on the redacted audit record $R$ (Contribution C3). "
         r"Evaluated on a synthetic fixture of $N=" + str(n) + r"$ instances in which every code snippet embeds its target article in a comment that the record builder reads; "
         r"accuracies in the first rows therefore reflect this label channel (see the leak-controlled result below). "
         r"$\Delta_{\text{rec}} = \text{Acc}(V(R)) - \text{Acc}(V(R_{\text{permuted}}))$ isolates "
@@ -327,7 +327,7 @@ def generate_table5_latex(
         r"surviving backward elimination at $\geq 90\%$ retention.}"
         if n < 887
         else r"\caption{Audit sufficiency and verdict reconstructability: backward minimality "
-        r"ablation on the redacted audit record $R$ (Contribution C4). "
+        r"ablation on the redacted audit record $R$ (Contribution C3). "
         r"$\Delta_{\text{rec}} = \text{Acc}(V(R)) - \text{Acc}(V(R_{\text{permuted}}))$ isolates "
         r"record-driven reconstruction from a fixed label prior; $R^*$ marks the field set "
         r"surviving backward elimination at $\geq 90\%$ retention.}"

@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software or benchmark package, please cite the accompanying journal manuscript below."
 title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"
+version: "1.1.0"
 type: software
 authors:
   - family-names: Paramasivan
