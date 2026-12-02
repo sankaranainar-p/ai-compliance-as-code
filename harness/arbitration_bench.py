@@ -295,7 +295,7 @@ def run_nested_cross_validation(
                 in_val = [train_records[i] for i in in_val_idx]
                 for t in tau_grid:
                     router = CostSensitiveRejectRouter(
-                        c_fn=c_fn, c_fp=c_fp, c_h=t, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=t
+                        c_fn=c_fn, c_fp=c_fp, c_h=t, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=t, allow_imputation=True
                     )
                     t_costs = []
                     for r in in_val:
@@ -327,7 +327,7 @@ def run_nested_cross_validation(
         # Initialize policy routers
         p3_router = LearnedFeatureRouter()
         p4_router = CostSensitiveRejectRouter(
-            c_fn=c_fn, c_fp=c_fp, c_h=best_tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=best_tau
+            c_fn=c_fn, c_fp=c_fp, c_h=best_tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=best_tau, allow_imputation=True
         )
 
         # Evaluate on outer test fold
@@ -548,7 +548,7 @@ def generate_pareto_frontier(
     # Sweep Policy 4 over a dense threshold grid
     for tau in np.linspace(0.05, 0.95, 19):
         router = CostSensitiveRejectRouter(
-            c_fn=c_fn, c_fp=c_fp, c_h=tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=tau
+            c_fn=c_fn, c_fp=c_fp, c_h=tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=tau, allow_imputation=True
         )
         preds = []
         costs = []
@@ -729,7 +729,7 @@ def serialize_policy4_routes(
 ) -> List[Dict[str, Any]]:
     """Serialize Policy 4's out-of-fold routing decisions to routes.jsonl."""
     router = CostSensitiveRejectRouter(
-        c_fn=c_fn, c_fp=c_fp, c_h=best_tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=best_tau
+        c_fn=c_fn, c_fp=c_fp, c_h=best_tau, c_l=c_l, c_s=c_s, epsilon_h=epsilon_h, tau=best_tau, allow_imputation=True
     )
     routes = []
     for i, r in enumerate(aligned_records):
