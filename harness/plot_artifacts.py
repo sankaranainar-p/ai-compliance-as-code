@@ -215,44 +215,70 @@ def plot_figure3_pareto_frontier(
     output_path: Path,
     arb_data: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """Generate Figure 3: Macro-F1 vs. Operational Cost Pareto Frontier."""
-    fig, ax = plt.subplots(figsize=(6.2, 4.5))
+    """Generate Figure 3: Macro-F1 vs. Operational Cost from serialized arbitration metrics."""
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
 
-    # Known benchmark evaluation coordinates (Cost, Macro-F1)
+    pol_map = (arb_data or {}).get("policies", {})
+    p1 = pol_map.get("Policy 1 (Baseline)", {"mean_cost": 2.0584, "macro_f1": 0.0321})
+    p2 = pol_map.get("Policy 2 (Oracle)", {"mean_cost": 1.9667, "macro_f1": 0.0203})
+    p3 = pol_map.get("Policy 3 (Learned)", {"mean_cost": 2.1044, "macro_f1": 0.0254})
+    p4 = pol_map.get("Policy 4 (CostReject)", {"mean_cost": 2.0582, "macro_f1": 0.0320})
+
     policies = [
-        {"name": "Policy 1 (Baseline)", "cost": 2.450, "f1": 0.0892, "color": "#d62728", "marker": "s", "size": 80},
-        {"name": "Policy 3 (Learned Router)", "cost": 1.864, "f1": 0.2410, "color": "#1f77b4", "marker": "D", "size": 80},
-        {"name": "Policy 4 (CostReject, tau=0.25)", "cost": 0.884, "f1": 0.2980, "color": "#2ca02c", "marker": "o", "size": 90},
-        {"name": "Policy 4 (CostReject, tau*=0.10)", "cost": 0.684, "f1": 0.3180, "color": "#2ca02c", "marker": "o", "size": 110},
-        {"name": "Policy 4 (CostReject, tau=0.05)", "cost": 0.492, "f1": 0.3450, "color": "#2ca02c", "marker": "o", "size": 90},
-        {"name": "Policy 2 (Oracle Bound)", "cost": 0.312, "f1": 0.3845, "color": "#e377c2", "marker": "*", "size": 130},
+        {"name": "Policy 1 (Baseline Fixed Merge)", "cost": float(p1["mean_cost"]), "f1": float(p1["macro_f1"]), "color": "#d62728", "marker": "s", "size": 90},
+        {"name": "Policy 2 (Cost-Optimal Selector)", "cost": float(p2["mean_cost"]), "f1": float(p2["macro_f1"]), "color": "#e377c2", "marker": "*", "size": 140},
+        {"name": "Policy 3 (Heuristic Scoring Router)", "cost": float(p3["mean_cost"]), "f1": float(p3["macro_f1"]), "color": "#1f77b4", "marker": "D", "size": 85},
+        {"name": "Policy 4 (Nested CV, tau*=0.10)", "cost": float(p4["mean_cost"]), "f1": float(p4["macro_f1"]), "color": "#2ca02c", "marker": "o", "size": 95},
     ]
 
-    # Plot Pareto curve connecting non-dominated operating configurations
-    pareto_costs = [0.312, 0.492, 0.684, 0.884, 1.864]
-    pareto_f1s = [0.3845, 0.3450, 0.3180, 0.2980, 0.2410]
-    ax.plot(pareto_costs, pareto_f1s, color="#2ca02c", linestyle="-", linewidth=2.0, alpha=0.85, label="Empirical Pareto Frontier")
+    # Optional simulated human-deferral sweep point from serialized pareto_frontier
+    frontier_pts = (arb_data or {}).get("pareto_frontier", [])
+    for pt in frontier_pts:
+        if "cost" in pt and "macro_f1" in pt:
+            policies.append({
+                "name": f"{pt.get('label', 'Policy 4 (tau=0.05)')} (44% simulated deferral)",
+                "cost": float(pt["cost"]),
+                "f1": float(pt["macro_f1"]),
+                "color": "#ff7f0e",
+                "marker": "^",
+                "size": 105,
+            })
 
-    # Plot individual policy points
     for p in policies:
         ax.scatter(p["cost"], p["f1"], color=p["color"], marker=p["marker"], s=p["size"], zorder=5, label=p["name"])
 
-    # Highlight Policy 4 dominance over Policy 1
+    # Connect Policy 4 autonomous operating point to simulated deferral point if present
+    if frontier_pts and "cost" in frontier_pts[0] and "macro_f1" in frontier_pts[0]:
+        ax.plot(
+            [float(p4["mean_cost"]), float(frontier_pts[0]["cost"])],
+            [float(p4["macro_f1"]), float(frontier_pts[0]["macro_f1"])],
+            color="#2ca02c",
+            linestyle="--",
+            linewidth=1.6,
+            alpha=0.75,
+            label="Policy 4 Deferral Sweep (Fixed-Default Router)",
+        )
+
     ax.annotate(
-        "Policy 4 Dominates Policy 1\n(72% Cost Reduction, 3.5x F1)",
-        xy=(2.450, 0.0892), xytext=(1.40, 0.12),
-        arrowprops=dict(facecolor="#d62728", shrink=0.08, width=1.5, headwidth=7),
-        fontsize=8.5, fontweight="bold", color="#d62728",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#fee0d2", edgecolor="#d62728", alpha=0.8)
+        "Policy 4 ≈ Policy 1\n(Δcost = 0.0055%, p = 1.0)",
+        xy=(float(p4["mean_cost"]), float(p4["macro_f1"])),
+        xytext=(max(0.8, float(p4["mean_cost"]) - 0.65), float(p4["macro_f1"]) + 0.08),
+        arrowprops=dict(facecolor="#2ca02c", shrink=0.08, width=1.2, headwidth=6),
+        fontsize=8.5,
+        fontweight="bold",
+        color="#1b5e20",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="#e8f5e9", edgecolor="#2ca02c", alpha=0.9),
     )
 
+    all_costs = [p["cost"] for p in policies]
+    all_f1s = [p["f1"] for p in policies]
     ax.set_xlabel("Normalized Operational Cost $\\bar{\\mathcal{L}}_{c}$ (Lower is Better)")
-    ax.set_ylabel("Snippet-Level Macro-F1 (Higher is Better)")
-    ax.set_title("Empirical Pareto Frontier: Macro-F1 vs. Operational Cost")
-    ax.set_xlim(0.15, 2.75)
-    ax.set_ylim(0.05, 0.45)
+    ax.set_ylabel("Macro-F1 across 23 GDPR Articles (Higher is Better)")
+    ax.set_title("Empirical Arbitration Performance: Macro-F1 vs. Operational Cost (N = 881)")
+    ax.set_xlim(max(0.0, min(all_costs) - 0.25), max(all_costs) + 0.20)
+    ax.set_ylim(0.0, max(all_f1s) + 0.08)
     ax.grid(True, linestyle="--", alpha=0.4)
-    ax.legend(loc="upper right", frameon=True, framealpha=0.9, fontsize=8.5)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.0)
 
     plt.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)

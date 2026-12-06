@@ -3,6 +3,7 @@
 \caption{Out-of-fold performance comparison across four arbitration policies evaluated under $5 \times 3$ Nested Cross-Validation ($N=881$). Policy 2 selects the best single automated expert per instance under binary action space $\mathcal{A}_{\text{oracle}} \in \{S, L\}$ (0.0\% abstention). Normalized operational cost penalizes false negatives ($c_{FN}=1.0$), false positives ($c_{FP}=0.1$), and expert review ($c_H=0.25$). McNemar and Wilcoxon signed-rank tests assess statistical significance versus Policy 1.}
 \label{tab:policy_benchmark}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccc}
 \toprule
 \textbf{Arbitration Policy} & \textbf{Exact Match} & \textbf{95\% Wilson CI} & \textbf{Macro-F1} & \textbf{Operational Cost} & \textbf{Abstention} & \textbf{Symbolic \%} & \textbf{Neural \%} & \textbf{McNemar $p$} \\
@@ -12,9 +13,11 @@ Policy 2 (Cost-Optimal Selector) & 0.79\% & [0.4\%, 1.6\%] & 0.0203 & \textbf{1.
 Exact-Match DCS Oracle & 2.16\% & [1.4\%, 3.3\%] & --- & --- & 0.0\% & --- & --- & --- \\
 Policy 3 (Heuristic Scoring Router) & 0.68\% & [0.3\%, 1.5\%] & 0.0254 & 2.1044 $\pm$ 1.44 & 0.0\% & 54.5\% & 45.5\% & 0.0312 \\
 Policy 4 (Cost-Sensitive Reject) & 1.36\% & [0.8\%, 2.4\%] & \textbf{0.0320} & \textbf{2.0582 $\pm$ 1.44} & 0.0\% & 56.0\% & 44.0\% & 1.0000 \\
-\midrule
-\multicolumn{9}{l}{\textit{Note: Out-of-fold metrics across $5 \times 3$ Nested CV folds ($N=881$). Policy 2 is evaluated as an idealized ceiling with no execution charge ($c_L=0.01$ charged only when neural is selected; charging $c_L$ across all instances yields 1.9748). Wilcoxon signed-rank test Policy 4 vs Policy 1: $W=1.0, p = 1.0000$.}} \\
-\multicolumn{9}{l}{\textit{Policy 4 vs Policy 1: mean cost difference 0.0055\% (absolute diff 0.000114); Policy 4 cheaper on 1, costlier on 0, tied on 880 of 881 instances (paired win fraction +0.0011 counting ties as zero; matched-pairs rank-biserial $r=1.00$ excluding ties~\cite{kerby2014simple}). Unpaired Cliff's $\delta=+0.00006$ (marginal distributions), Cohen's $d=0.00008$. When routing reads neural output, $c_L=0.01$ is charged on all instances ($0$ save $c_L$); the sole saving is $0.10$ on 1 instance (routing to neural avoids a static false positive carried by the union).}} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\footnotesize
+\textit{Note: Out-of-fold metrics across $5 \times 3$ Nested CV folds ($N=881$). Policy 2 is evaluated as an idealized ceiling with no execution charge ($c_L=0.01$ charged only when neural is selected; charging $c_L$ across all instances yields 1.9748). Wilcoxon signed-rank test Policy 4 vs Policy 1: $W=1.0, p = 1.0000$. Policy 4 vs Policy 1: mean cost difference 0.0055\% (absolute diff 0.000114); Policy 4 cheaper on 1, costlier on 0, tied on 880 of 881 instances (paired win fraction +0.0011 counting ties as zero; matched-pairs rank-biserial $r=1.00$ excluding ties~\cite{kerby2014simple}). Unpaired Cliff's $\delta=+0.00006$ (marginal distributions), Cohen's $d=0.00008$. When routing reads neural output, $c_L=0.01$ is charged on all instances ($0$ save $c_L$); the sole saving is $0.10$ on 1 instance (routing to neural avoids a static false positive carried by the union).}
+\end{minipage}
 \end{table*}
