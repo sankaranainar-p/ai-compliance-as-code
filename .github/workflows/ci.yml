@@ -43,6 +43,11 @@ jobs:
           python3 -m harness.validate_paper paper/main.tex
           python3 -m harness.validate_paper paper/main_emse.tex
 
+      - name: Validate CITATION.cff schema
+        run: |
+          python3 -m pip install --no-cache-dir cffconvert
+          cffconvert --validate
+
       - name: Build EMSE manuscript PDF (paper/main_emse.pdf)
         run: |
           tectonic --outdir paper paper/main_emse.tex

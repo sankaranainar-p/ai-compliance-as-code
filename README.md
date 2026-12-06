@@ -1,6 +1,8 @@
 # AI Compliance-as-Code
 
+[![CI](https://github.com/sankaranainar-p/ai-compliance-as-code/actions/workflows/ci.yml/badge.svg)](https://github.com/sankaranainar-p/ai-compliance-as-code/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727093.svg)](https://doi.org/10.5281/zenodo.24727093)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 ## Purpose
 
@@ -55,6 +57,8 @@ make verify
 # Or run the pytest suite alone
 make test
 ```
+
+For containerized reproduction (`Dockerfile`), claims-to-artifact mappings, and SHA-256 dataset checksums, see [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
 ---
 

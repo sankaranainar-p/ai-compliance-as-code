@@ -3,6 +3,7 @@
 \caption{Syntactic granularity stratification of detector performance and disagreement via Tree-Sitter AST resolution ($N=881$). Static and neural detectors exhibit complementary, non-overlapping successes across granularities.}
 \label{tab:granularity_breakdown}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Granularity Scope} & \textbf{Total ($N$)} & \textbf{Static Correct} & \textbf{LLM Correct} & \textbf{Both Correct} & \textbf{Disagreement ($N_{\text{disagree}}$)} & \textbf{Disagreement Rate} & \textbf{McNemar $p$} \\
@@ -11,8 +12,11 @@ Module Scope & 460 & 8 (1.7\%) & 7 (1.5\%) & 0 (0.0\%) & 15 & 3.3\% & 1.0000 \\
 Line Scope & 421 & 3 (0.7\%) & 1 (0.2\%) & 0 (0.0\%) & 4 & 1.0\% & 0.6250 \\
 \midrule
 \textbf{Benchmark Total} & 881 & 11 (1.2\%) & 8 (0.9\%) & 0 (0.0\%) & 19 & 2.2\% & 0.6464 \\
-\midrule
-\multicolumn{8}{l}{\textit{Note: Granularity resolved via Tree-Sitter AST parser into enclosing blocks/functions (Module) and discrete statements (Line).}} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\footnotesize
+\textit{Note: Granularity resolved via Tree-Sitter AST parser into enclosing blocks/functions (Module) and discrete statements (Line).}
+\end{minipage}
 \end{table*}
