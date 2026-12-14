@@ -75,7 +75,7 @@ class TestManuscriptAssembly:
             or "Granularity-Conditioned Selective Arbitration for Regulatory Compliance Detection in Source Code"
             in content
         )
-        assert "Sankaranainar~Paramasivan" in content
+        assert "Sankaranainar~Parmasivan" in content
 
         # Abstract (< 200 words)
         assert r"\begin{abstract}" in content

@@ -79,9 +79,9 @@ The benchmark snippets in `data/gdpr_task2.jsonl` are derived from **GDPR-Bench-
 If you use this codebase, benchmark results, or findings in your work, please cite the accompanying manuscript:
 
 ```bibtex
-@article{paramasivan2026arbitration,
+@article{parmasivan2026arbitration,
   title   = {When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection},
-  author  = {Paramasivan, Sankaranainar},
+  author  = {Parmasivan, Sankaranainar},
   journal = {Empirical Software Engineering (Manuscript in preparation)},
   year    = {2026},
   doi     = {10.5281/zenodo.24727093},

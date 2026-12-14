@@ -25,9 +25,12 @@ import logging
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+from dotenv import load_dotenv
 
 _HERE = Path(__file__).resolve().parent
 _ROOT = _HERE.parent
@@ -42,6 +45,22 @@ from harness.metrics import compute_calibration_analysis, compute_multilabel_met
 logger = logging.getLogger("harness.run_multimodel_bench")
 
 DEFAULT_MODELS = ["llama3.2:latest", "llama3.1:latest", "qwen3.8:27b"]
+
+_PROVIDER_MODEL_ENV = {
+    "ollama": "OLLAMA_MODEL",
+    "anthropic": "ANTHROPIC_MODEL",
+    "gemini": "GEMINI_MODEL",
+    "deepinfra": "DEEPINFRA_MODEL",
+}
+
+
+def parse_model_spec(spec: str, default_provider: str = "ollama") -> Tuple[str, str]:
+    """Parse 'provider:model' (e.g. 'deepinfra:deepseek-ai/DeepSeek-V3') into (provider, model)."""
+    for known in _PROVIDER_MODEL_ENV:
+        prefix = f"{known}:"
+        if spec.startswith(prefix):
+            return known, spec[len(prefix):]
+    return default_provider, spec
 
 
 def slugify_model(model_name: str) -> str:
@@ -80,16 +99,17 @@ def run_model_evaluation(
     call_llm_fn: Optional[Callable[[str, str], Tuple[str, str]]] = None,
 ) -> Dict[str, Any]:
     """Run resumable evaluation for a single model with real verbalized confidence capture."""
-    model_dir = output_dir / slugify_model(model_name)
+    model_dir = output_dir / slugify_model(f"{provider}_{model_name}" if provider != "ollama" else model_name)
     model_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_file = model_dir / "checkpoints.jsonl"
     predictions_file = model_dir / "predictions.json"
     metrics_file = model_dir / "metrics.json"
 
+    model_env_key = _PROVIDER_MODEL_ENV.get(provider, "OLLAMA_MODEL")
     prev_provider = os.environ.get("LLM_PROVIDER")
-    prev_model = os.environ.get("OLLAMA_MODEL")
+    prev_model = os.environ.get(model_env_key)
     os.environ["LLM_PROVIDER"] = provider
-    os.environ["OLLAMA_MODEL"] = model_name
+    os.environ[model_env_key] = model_name
 
     try:
         items = load_gdpr_jsonl(dataset_path, limit=limit)
@@ -122,14 +142,27 @@ def run_model_evaluation(
             gt_raw = item.get("violated_articles", [])
             gt = sorted(int(a) for a in gt_raw) if isinstance(gt_raw, list) else ([int(gt_raw)] if gt_raw is not None else [])
 
-            try:
-                detailed = detector.detect_detailed(code, file_path=code_path)
+            detailed = None
+            last_exc: Optional[Exception] = None
+            for attempt in range(3):
+                try:
+                    detailed = detector.detect_detailed(code, file_path=code_path)
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    msg = str(exc).lower()
+                    if attempt < 2 and any(tok in msg for tok in ("429", "500", "502", "503", "504", "timeout", "rate")):
+                        time.sleep(2.0 ** attempt)
+                        continue
+                    break
+
+            if detailed is not None:
                 findings = detailed["findings"]
                 latency_ms = detailed["latency_ms"]
                 provider_label = detailed["provider"]
                 parse_failure = False
-            except Exception as exc:
-                logger.warning("[%s] item %d failed: %s", model_name, idx, exc)
+            else:
+                logger.warning("[%s/%s] item %d failed: %s", provider, model_name, idx, last_exc)
                 findings = []
                 latency_ms = 0.0
                 provider_label = f"{provider}:error"
@@ -246,17 +279,23 @@ def run_model_evaluation(
         else:
             os.environ["LLM_PROVIDER"] = prev_provider
         if prev_model is None:
-            os.environ.pop("OLLAMA_MODEL", None)
+            os.environ.pop(model_env_key, None)
         else:
-            os.environ["OLLAMA_MODEL"] = prev_model
+            os.environ[model_env_key] = prev_model
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(
         description="Run resumable multi-model GDPR-Bench-Android evaluation with real confidence elicitation."
     )
-    parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS, help="Model names to evaluate.")
-    parser.add_argument("--provider", type=str, default="ollama", help="LLM provider (ollama or anthropic).")
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        default=DEFAULT_MODELS,
+        help="Model names or provider:model specs (e.g. deepinfra:deepseek-ai/DeepSeek-V3 anthropic:claude-sonnet-4-5 gemini:gemini-2.5-flash).",
+    )
+    parser.add_argument("--provider", type=str, default="ollama", help="Default LLM provider (ollama, anthropic, gemini, deepinfra).")
     parser.add_argument("--dataset", type=str, default="data/gdpr_task2.jsonl", help="Path to GDPR Task 2 JSONL.")
     parser.add_argument("--static-predictions", type=str, default="results/gdpr_full_887/predictions.json")
     parser.add_argument("--output-dir", type=str, default="results/multimodel", help="Output directory.")
@@ -270,13 +309,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     out_dir = Path(args.output_dir)
 
     all_summaries: Dict[str, Any] = {}
-    for model in args.models:
-        logger.info("=== Running model: %s (limit=%s) ===", model, args.limit)
-        all_summaries[model] = run_model_evaluation(
+    for spec in args.models:
+        prov, model = parse_model_spec(spec, default_provider=args.provider)
+        logger.info("=== Running %s:%s (limit=%s) ===", prov, model, args.limit)
+        all_summaries[f"{prov}:{model}"] = run_model_evaluation(
             model_name=model,
             dataset_path=dataset_path,
             output_dir=out_dir,
-            provider=args.provider,
+            provider=prov,
             limit=args.limit,
             resume=not args.no_resume,
             static_predictions_path=static_path if static_path.is_file() else None,

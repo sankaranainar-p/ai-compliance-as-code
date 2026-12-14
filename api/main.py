@@ -394,8 +394,17 @@ def _call_ollama(system_prompt: str, user_turn: str) -> str:
 # Provider: Anthropic
 # ---------------------------------------------------------------------------
 
+def _anthropic_model() -> str:
+    return os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5")
+
+def _gemini_model() -> str:
+    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+def _deepinfra_model() -> str:
+    return os.getenv("DEEPINFRA_MODEL", "deepseek-ai/DeepSeek-V3")
+
 def _call_anthropic(system_prompt: str, user_turn: str) -> str:
-    """Stream a request to claude-opus-4-6 and return the full text response.
+    """Send a request to Anthropic Messages API and return cleaned JSON text.
 
     Raises:
         anthropic.AuthenticationError / PermissionDeniedError — propagated as-is.
@@ -406,16 +415,20 @@ def _call_anthropic(system_prompt: str, user_turn: str) -> str:
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY environment variable is not set.")
 
+    model = _anthropic_model()
+    temperature = float(os.getenv("ANTHROPIC_TEMPERATURE", "0.0"))
     client = anthropic.Anthropic(api_key=api_key)
 
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "max_tokens": 4096,
+        "temperature": temperature,
+        "system": system_prompt,
+        "messages": [{"role": "user", "content": user_turn}],
+    }
+
     try:
-        with client.messages.stream(
-            model="claude-opus-4-6",
-            max_tokens=4096,
-            thinking={"type": "adaptive"},
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_turn}],
-        ) as stream:
+        with client.messages.stream(**kwargs) as stream:
             message = stream.get_final_message()
     except _LLM_UNAVAILABLE_EXCEPTIONS:
         raise
@@ -426,9 +439,111 @@ def _call_anthropic(system_prompt: str, user_turn: str) -> str:
 
     for block in message.content:
         if block.type == "text":
-            return _strip_fences(block.text)
+            cleaned = _extract_json_array(_strip_fences(block.text))
+            return cleaned
 
     raise RuntimeError("Anthropic returned no text content block.")
+
+
+# ---------------------------------------------------------------------------
+# Provider: Google Gemini (REST API via httpx)
+# ---------------------------------------------------------------------------
+
+def _call_gemini(system_prompt: str, user_turn: str) -> str:
+    """POST to the Gemini generateContent REST endpoint and return cleaned JSON text."""
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY (or GOOGLE_API_KEY) environment variable is not set.")
+
+    model = _gemini_model()
+    temperature = float(os.getenv("GEMINI_TEMPERATURE", "0.0"))
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+    payload: dict[str, Any] = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_turn}]}],
+        "generationConfig": {
+            "temperature": temperature,
+            "maxOutputTokens": 4096,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    try:
+        resp = httpx.post(url, params={"key": api_key}, json=payload, timeout=180.0)
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"Gemini HTTP {exc.response.status_code}: {exc.response.text[:250]}") from exc
+    except httpx.RequestError as exc:
+        raise RuntimeError(f"Gemini connection error: {exc}") from exc
+
+    data = resp.json()
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise RuntimeError(f"Gemini returned no candidates: {str(data)[:250]}")
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    if not text.strip():
+        raise RuntimeError("Gemini returned empty text content.")
+
+    cleaned = _extract_json_array(_strip_fences(text))
+    json.loads(cleaned)
+    return cleaned
+
+
+# ---------------------------------------------------------------------------
+# Provider: DeepInfra (OpenAI-compatible REST API via httpx)
+# ---------------------------------------------------------------------------
+
+def _strip_think_blocks(text: str) -> str:
+    """Remove <think>...</think> reasoning tags emitted by reasoning models (e.g., DeepSeek-R1)."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+
+
+def _call_deepinfra(system_prompt: str, user_turn: str) -> str:
+    """POST to DeepInfra's OpenAI-compatible chat completions endpoint and return cleaned JSON text."""
+    api_key = os.getenv("DEEPINFRA_API_KEY")
+    if not api_key:
+        raise RuntimeError("DEEPINFRA_API_KEY environment variable is not set.")
+
+    model = _deepinfra_model()
+    temperature = float(os.getenv("DEEPINFRA_TEMPERATURE", "0.0"))
+    base_url = os.getenv("DEEPINFRA_BASE_URL", "https://api.deepinfra.com/v1/openai").rstrip("/")
+
+    payload: dict[str, Any] = {
+        "model": model,
+        "temperature": temperature,
+        "max_tokens": 4096,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_turn},
+        ],
+    }
+
+    try:
+        resp = httpx.post(
+            f"{base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json=payload,
+            timeout=180.0,
+        )
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"DeepInfra HTTP {exc.response.status_code}: {exc.response.text[:250]}") from exc
+    except httpx.RequestError as exc:
+        raise RuntimeError(f"DeepInfra connection error: {exc}") from exc
+
+    data = resp.json()
+    choices = data.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"DeepInfra returned no choices: {str(data)[:250]}")
+    raw = (choices[0].get("message") or {}).get("content") or ""
+    if not raw.strip():
+        raise RuntimeError("DeepInfra returned empty content.")
+
+    cleaned = _extract_json_array(_strip_fences(_strip_think_blocks(raw)))
+    json.loads(cleaned)
+    return cleaned
 
 
 # ---------------------------------------------------------------------------
@@ -439,18 +554,18 @@ def call_llm(system_prompt: str, user_turn: str) -> Tuple[str, str]:
     """Route to the configured LLM provider and return (raw_text, provider_name).
 
     Provider is selected via the LLM_PROVIDER environment variable:
-        "ollama"     → _call_ollama()   (default)
+        "ollama"     → _call_ollama()    (default)
         "anthropic"  → _call_anthropic()
-
-    Returns:
-        Tuple of (raw response text, provider label string).
-
-    Raises:
-        Any exception from the underlying provider — callers must handle.
+        "gemini"     → _call_gemini()
+        "deepinfra"  → _call_deepinfra()
     """
     provider = _llm_provider()
     if provider == "anthropic":
         return _call_anthropic(system_prompt, user_turn), "anthropic"
+    if provider == "gemini":
+        return _call_gemini(system_prompt, user_turn), "gemini"
+    if provider == "deepinfra":
+        return _call_deepinfra(system_prompt, user_turn), "deepinfra"
     # Default to Ollama for any other value (including "ollama")
     return _call_ollama(system_prompt, user_turn), "ollama"
 

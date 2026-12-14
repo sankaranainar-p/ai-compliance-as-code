@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10,<3.13"
 authors = [
-    { name = "Sankaranainar Paramasivan", email = "p.sankarnainar@gmail.com" },
+    { name = "Sankaranainar Parmasivan", email = "p.sankarnainar@gmail.com" },
 ]
 keywords = [
     "regulatory-compliance",

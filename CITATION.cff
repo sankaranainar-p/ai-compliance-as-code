@@ -4,7 +4,7 @@ title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilin
 version: "1.1.0"
 type: software
 authors:
-  - family-names: Paramasivan
+  - family-names: Parmasivan
     given-names: Sankaranainar
     email: p.sankarnainar@gmail.com
     affiliation: Independent Researcher
@@ -15,7 +15,7 @@ preferred-citation:
   type: article
   title: "When Arbitration Cannot Help: Complementarity Sparsity and Oracle Ceilings in Exact-Match Hybrid Regulatory Compliance Detection"
   authors:
-    - family-names: Paramasivan
+    - family-names: Parmasivan
       given-names: Sankaranainar
       affiliation: Independent Researcher
   journal: "Empirical Software Engineering (Manuscript in preparation)"

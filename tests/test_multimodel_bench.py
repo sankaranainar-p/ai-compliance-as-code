@@ -8,12 +8,53 @@ import json
 from pathlib import Path
 from typing import Tuple
 
-from harness.run_multimodel_bench import run_model_evaluation, slugify_model
+from harness.run_multimodel_bench import parse_model_spec, run_model_evaluation, slugify_model
 
 
 def test_slugify_model() -> None:
     assert slugify_model("llama3.2:latest") == "llama3.2_latest"
     assert slugify_model("qwen3.8:27b") == "qwen3.8_27b"
+    assert slugify_model("deepinfra_deepseek-ai/DeepSeek-V3") == "deepinfra_deepseek-ai_DeepSeek-V3"
+
+
+def test_parse_model_spec() -> None:
+    assert parse_model_spec("deepinfra:deepseek-ai/DeepSeek-V3") == ("deepinfra", "deepseek-ai/DeepSeek-V3")
+    assert parse_model_spec("anthropic:claude-sonnet-4-5") == ("anthropic", "claude-sonnet-4-5")
+    assert parse_model_spec("gemini:gemini-2.5-flash") == ("gemini", "gemini-2.5-flash")
+    assert parse_model_spec("llama3.2:latest", default_provider="ollama") == ("ollama", "llama3.2:latest")
+
+
+def test_cloud_provider_dispatch_gemini_and_deepinfra(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+    import api.main as api_main
+
+    fake_json = json.dumps([
+        {"rule_id": "GDPR-Art.32", "title": "HTTP", "severity": "high", "violation": "v", "remediation": "r", "confidence": 0.88}
+    ])
+
+    # Test Gemini dispatch
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
+    mock_resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": fake_json}]}}]}
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(api_main.httpx, "post", lambda *a, **kw: mock_resp)
+    raw, prov = api_main.call_llm("sys", "usr")
+    assert prov == "gemini"
+    assert json.loads(raw)[0]["confidence"] == 0.88
+
+    # Test DeepInfra dispatch with <think>...</think> stripping (DeepSeek-R1 style)
+    mock_di = MagicMock()
+    mock_di.raise_for_status.return_value = None
+    mock_di.json.return_value = {
+        "choices": [{"message": {"content": f"<think>reasoning...</think>\n```json\n{fake_json}\n```"}}]
+    }
+    monkeypatch.setenv("LLM_PROVIDER", "deepinfra")
+    monkeypatch.setenv("DEEPINFRA_API_KEY", "test-key")
+    monkeypatch.setattr(api_main.httpx, "post", lambda *a, **kw: mock_di)
+    raw2, prov2 = api_main.call_llm("sys", "usr")
+    assert prov2 == "deepinfra"
+    assert json.loads(raw2)[0]["rule_id"] == "GDPR-Art.32"
 
 
 def test_run_model_evaluation_real_confidences_and_resume(tmp_path: Path) -> None:
