@@ -408,6 +408,7 @@ class TestCheckpointAndRunner:
         assert "exact_match_accuracy" in metrics2
         assert (out2 / "predictions.json").exists()
         cfg = metrics2["evaluation_config"]
-        for key in ("provider", "model", "temperature", "prompt_version", "timestamp_utc"):
+        for key in ("provider", "model", "model_digest", "temperature", "prompt_version", "timestamp_utc"):
             assert key in cfg, f"Missing provenance key in evaluation_config: {key}"
+        assert cfg["model_digest"]
         assert cfg["timestamp_utc"] is not None

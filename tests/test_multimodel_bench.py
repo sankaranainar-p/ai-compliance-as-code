@@ -122,6 +122,7 @@ def test_run_model_evaluation_real_confidences_and_resume(tmp_path: Path) -> Non
     cfg = summary["evaluation_config"]
     assert cfg["model"] == "llama3.2:latest"
     assert cfg["provider"] == "ollama"
+    assert cfg["model_digest"]
     assert cfg["temperature"] == 0.0
     assert cfg["total_evaluated"] == 3
     assert cfg["clean_count"] == 3
