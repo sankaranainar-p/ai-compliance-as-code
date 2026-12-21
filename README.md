@@ -1,6 +1,7 @@
 # AI Compliance-as-Code
 
 [![CI](https://github.com/sankaranainar-p/ai-compliance-as-code/actions/workflows/ci.yml/badge.svg)](https://github.com/sankaranainar-p/ai-compliance-as-code/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-pytest--cov_in_CI-brightgreen.svg)](https://github.com/sankaranainar-p/ai-compliance-as-code/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727093.svg)](https://doi.org/10.5281/zenodo.24727093)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
@@ -58,7 +59,7 @@ make verify
 make test
 ```
 
-For containerized reproduction (`Dockerfile`), claims-to-artifact mappings, and SHA-256 dataset checksums, see [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+For containerized reproduction (`Dockerfile`), claims-to-artifact mappings, and SHA-256 dataset checksums, see [REPRODUCIBILITY.md](REPRODUCIBILITY.md). For LLM provider configuration and run-manifest provenance (`provider`, `model`, `model_digest`), see [docs/providers.md](docs/providers.md).
 
 ---
 

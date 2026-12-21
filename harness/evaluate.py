@@ -504,12 +504,15 @@ def run_evaluation(
     )
     run_temperature = getattr(llm_det, "temperature", 0.0 if detector_name in ("llm", "both") else None)
 
+    from harness.run_multimodel_bench import resolve_model_digest
+
     metrics_dict["unmapped_summary"] = mapper.get_unmapped_summary()
     metrics_dict["evaluation_config"] = {
         "task": task,
         "detector": detector_name,
         "provider": run_provider,
         "model": run_model,
+        "model_digest": resolve_model_digest(str(run_provider or ""), run_model),
         "temperature": run_temperature,
         "prompt_version": getattr(llm_det, "prompt_version", "v1") if detector_name in ("llm", "both") else None,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

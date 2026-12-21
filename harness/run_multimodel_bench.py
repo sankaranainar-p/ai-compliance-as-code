@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -30,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+import httpx
 from dotenv import load_dotenv
 
 _HERE = Path(__file__).resolve().parent
@@ -61,6 +63,39 @@ def parse_model_spec(spec: str, default_provider: str = "ollama") -> Tuple[str, 
         if spec.startswith(prefix):
             return known, spec[len(prefix):]
     return default_provider, spec
+
+
+def resolve_model_digest(provider: str, model_name: Optional[str]) -> str:
+    """Resolve a reproducible model/rule-pack digest for run manifests without failing offline."""
+    explicit = os.environ.get("MODEL_DIGEST")
+    if explicit:
+        return explicit.strip()
+
+    prov = (provider or "").lower().strip()
+    if prov == "static":
+        rule_file = _ROOT / "rules" / "gdpr.json"
+        if rule_file.is_file():
+            digest = hashlib.sha256(rule_file.read_bytes()).hexdigest()[:16]
+            return f"sha256:{digest}"
+        return "static:unpinned"
+
+    if prov == "ollama" and model_name:
+        base_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+        try:
+            resp = httpx.post(f"{base_url}/api/show", json={"name": model_name}, timeout=2.0)
+            if resp.status_code == 200:
+                payload = resp.json()
+                for key in ("digest", "modified_at"):
+                    val = payload.get(key)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+        except Exception:
+            pass
+        return f"ollama:{model_name}:unpinned"
+
+    if model_name:
+        return f"{prov}:{model_name}" if prov else str(model_name)
+    return "unpinned"
 
 
 def slugify_model(model_name: str) -> str:
@@ -254,10 +289,12 @@ def run_model_evaluation(
                 paired_summary = compute_label_level_complementarity(paired)
 
         latencies = [r["latency_ms"] for r in clean if r.get("latency_ms")]
+        model_digest = resolve_model_digest(provider, model_name)
         summary = {
             "evaluation_config": {
                 "provider": provider,
                 "model": model_name,
+                "model_digest": model_digest,
                 "temperature": 0.0,
                 "prompt_version": "v1",
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),

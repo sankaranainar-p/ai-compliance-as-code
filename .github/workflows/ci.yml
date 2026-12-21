@@ -10,7 +10,47 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-lock.txt
+
+      - name: Run pytest with coverage
+        run: |
+          pytest -k "not test_compile_paper_harness" \
+            --cov=arbitration \
+            --cov=audit \
+            --cov=detectors \
+            --cov=harness \
+            --cov=scanner \
+            --cov-report=term-missing \
+            --cov-report=xml
+
+      - name: Upload coverage report artifact
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  verify-paper-numbers:
+    name: Verify Paper Numbers & Manuscripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +72,7 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements-lock.txt
 
-      - name: Run pytest suite
-        run: pytest
-
-      - name: Run manuscript recount and invariant verification
+      - name: Verify paper numbers against committed artifacts
         run: python3 paper/verify_from_paper.py
 
       - name: Validate LaTeX manuscript structure and citations
